@@ -691,8 +691,20 @@
       locrian: ['Lokriyen (Locrian)','Lokriyen',7,11,[0,1,3,5,6,8,10],'1 ♭2 ♭3 4 ♭5 ♭6 ♭7']
     };
     const MODE_GROUPS = [
-      { id: 'major', title: 'Majör Dizinin Modları', order: ['ionian','dorian','phrygian','lydian','mixolydian','aeolian','locrian'] },
-      { id: 'minor', title: 'Doğal Minör Dizinin Modları', order: ['aeolian','locrian','ionian','dorian','phrygian','lydian','mixolydian'] }
+      {
+        id: 'major',
+        title: 'Majör Dizinin Modları',
+        scaleLabel: 'Majör',
+        order: ['ionian','dorian','phrygian','lydian','mixolydian','aeolian','locrian'],
+        offsets: [0, 2, 4, 5, 7, 9, 11]
+      },
+      {
+        id: 'minor',
+        title: 'Doğal Minör Dizinin Modları',
+        scaleLabel: 'Doğal Minör',
+        order: ['aeolian','locrian','ionian','dorian','phrygian','lydian','mixolydian'],
+        offsets: [0, 2, 3, 5, 7, 8, 10]
+      }
     ];
     const STRINGS = [['G',7,1.5],['D',2,2.2],['A',9,3],['E',4,3.8]];
     const FRET_MARKERS = new Set([3,5,7,9,12,15,17,19,21,24]);
@@ -823,33 +835,46 @@
       if (selectedId) sel.value = selectedId;
     }
 
+    function getActiveModeInfo() {
+      const grp = MODE_GROUPS.find(g => g.id === state.modeGroup) || MODE_GROUPS[0];
+      const idx = Math.max(0, grp.order.indexOf(state.mode));
+      const modeKey = grp.order[idx];
+      const m = M[modeKey];
+      const modeRoot = (state.root + grp.offsets[idx]) % 12;
+      const scale = grp.offsets.map(o => (state.root + o) % 12);
+      // Başlangıç notasını merkez alacak şekilde diziyi döndür
+      const rotatedScale = [...scale.slice(idx), ...scale.slice(0, idx)];
+      return { grp, idx, modeKey, m, modeRoot, scale: rotatedScale };
+    }
+
     function renderModesSidebar() {
       const notesEl = document.getElementById('notes');
       const groupsEl = document.getElementById('groups');
       if (!notesEl.innerHTML) {
         notesEl.innerHTML = N.map((n, i) => `<button data-note="${i}">${n}</button>`).join('');
-        groupsEl.innerHTML = MODE_GROUPS.map(g =>
-          `<div class="panel-section"><h2 style="margin-bottom:8px;">${g.title}</h2><div class="modes">` +
-          g.order.map((k, idx) => {
-            const v = M[k];
-            return `<button data-group="${g.id}" data-mode="${k}"><span>${idx + 1}. ${v[0]}</span><small>${v[5]}</small></button>`;
-          }).join('') + `</div></div>`
-        ).join('');
       }
-      const m = M[state.mode];
-      const scale = m[4].map(x => (state.root + x) % 12);
+      groupsEl.innerHTML = MODE_GROUPS.map(g =>
+        `<div class="panel-section"><h2 style="margin-bottom:8px;">${g.title}</h2><div class="modes">` +
+        g.order.map((k, idx) => {
+          const v = M[k];
+          const startNote = N[(state.root + g.offsets[idx]) % 12];
+          return `<button data-group="${g.id}" data-mode="${k}"><span>${idx + 1}. ${v[0]} · <b>${startNote}</b></span><small>${v[5]}</small></button>`;
+        }).join('') + `</div></div>`
+      ).join('');
+
+      const { grp, idx, m, modeRoot, scale } = getActiveModeInfo();
       document.querySelectorAll('[data-note]').forEach(x => x.classList.toggle('active', +x.dataset.note === state.root));
       document.querySelectorAll('[data-mode]').forEach(x =>
         x.classList.toggle('active', x.dataset.mode === state.mode && x.dataset.group === state.modeGroup)
       );
-      document.getElementById('selected').textContent = N[state.root] + ' ' + m[0];
-      document.getElementById('scale').innerHTML = scale.map((x, idx) =>
-        `<i class="${idx === 0 ? 'root-pill' : ''}">${N[x]}</i>`
+      document.getElementById('selected').textContent = `${N[modeRoot]} ${m[0]}`;
+      document.getElementById('scale').innerHTML = scale.map((x, i) =>
+        `<i class="${i === 0 ? 'root-pill' : ''}">${N[x]}</i>`
       ).join('');
-      const parent = (state.root - m[3] + 12) % 12;
       document.getElementById('origin').innerHTML =
-        `<small>NEREDEN BAŞLAR?</small><strong>${F[parent]} majörün ${m[2]}. notası</strong>` +
-        `${F[parent]} majörü çal; ${m[2]}. derece olan ${N[state.root]} notasını merkez kabul et.`;
+        `<small>ANA DİZİ VE MERKEZ NOTA</small>` +
+        `<strong>${N[state.root]} ${grp.scaleLabel} → ${idx + 1}. mod (${N[modeRoot]})</strong>` +
+        `${N[state.root]} ${grp.scaleLabel} dizisinin notalarını çal; turuncu renkli <strong>${N[modeRoot]}</strong> notasını merkez kabul et.`;
     }
 
     function renderFretboardFrame(cols) {
@@ -936,14 +961,13 @@
 
     function renderModesView() {
       renderModesSidebar();
-      const m = M[state.mode];
-      const scale = m[4].map(x => (state.root + x) % 12);
-      document.getElementById('boardTitle').textContent = `${N[state.root]} ${m[0]}`;
+      const { grp, m, modeRoot, scale } = getActiveModeInfo();
+      document.getElementById('boardTitle').textContent = `${N[modeRoot]} ${m[0]}`;
       document.getElementById('chordBar').innerHTML = '';
       document.getElementById('chordDetail').innerHTML =
-        `<strong>${N[state.root]} ${m[0]} (${m[1]})</strong>` +
+        `<strong>${N[modeRoot]} ${m[0]} (${N[state.root]} ${grp.scaleLabel} içi)</strong>` +
         `<span>Dereceler: ${m[5]}</span>` +
-        `<span>Notalar: ${scale.map(n => N[n]).join(' · ')}</span>`;
+        `<span>Notalar (${N[modeRoot]} merkez): ${scale.map((n, i) => i === 0 ? `<strong>${N[n]}</strong>` : N[n]).join(' · ')}</span>`;
       document.getElementById('lyricsPreview').classList.add('hidden');
 
       const cols = state.fretCount + 1;
@@ -954,7 +978,7 @@
           if (!scale.includes(pitch)) {
             return `<span class="fret ${f === 0 ? 'nut' : ''}">${f === 0 ? `<span class="nut-label">${sName}</span>` : ''}</span>`;
           }
-          const isRoot = pitch === state.root;
+          const isRoot = pitch === modeRoot;
           return `<span class="fret ${f === 0 ? 'nut' : ''}">` +
             `<i class="dot ${isRoot ? 'root' : ''}" style="background:${isRoot ? 'var(--orange)' : 'var(--lime)'}">${N[pitch]}</i>` +
             `</span>`;
