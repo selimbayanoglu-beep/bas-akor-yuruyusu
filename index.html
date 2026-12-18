@@ -481,6 +481,27 @@
       animation: dot-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), root-pulse 2.4s ease-in-out infinite;
     }
     .dot.root:hover { transform: scale(1.2) translateY(-2px); }
+    .dot.mode-center {
+      border: 3px solid #fde047;
+      box-shadow: 0 0 0 2px #1a1720, 0 0 12px rgba(124, 92, 255, 0.65);
+      color: #fff;
+    }
+    .dot.mode-center::before {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 2px dashed #fde047;
+      pointer-events: none;
+      animation: spin-dash 12s linear infinite;
+    }
+    .scale i.mode-pill { background: var(--accent); color: #fff; border-color: #fde047; }
+    .legend-dot.mode-center {
+      background: var(--accent);
+      color: #fff;
+      border: 2.5px solid #fde047;
+      box-shadow: 0 0 0 2px #222;
+    }
     .dot.multi {
       border-color: transparent;
     }
@@ -837,7 +858,8 @@
         g.order.map((k, idx) => {
           const v = M[k];
           const startNote = N[(state.root + g.offsets[idx]) % 12];
-          return `<button data-group="${g.id}" data-mode="${k}"><span>${idx + 1}. ${v[0]} · <b>${startNote}</b></span><small>${v[5]}</small></button>`;
+          const color = CHORD_COLORS[idx % CHORD_COLORS.length];
+          return `<button data-group="${g.id}" data-mode="${k}"><span style="display:inline-flex;align-items:center;gap:7px;"><i class="chord-swatch" style="background:${color}"></i>${idx + 1}. ${v[0]} · <b>${startNote}</b></span><small>${v[5]}</small></button>`;
         }).join('') + `</div></div>`
       ).join('');
 
@@ -847,13 +869,14 @@
         x.classList.toggle('active', x.dataset.mode === state.mode && x.dataset.group === state.modeGroup)
       );
       document.getElementById('selected').textContent = `${N[modeRoot]} ${m[0]}`;
-      document.getElementById('scale').innerHTML = scale.map((x, i) =>
-        `<i class="${i === 0 ? 'root-pill' : ''}">${N[x]}</i>`
-      ).join('');
+      document.getElementById('scale').innerHTML = scale.map(x => {
+        const cls = x === state.root ? 'root-pill' : (x === modeRoot ? 'mode-pill' : '');
+        return `<i class="${cls}">${N[x]}</i>`;
+      }).join('');
       document.getElementById('origin').innerHTML =
-        `<small>ANA DİZİ VE MERKEZ NOTA</small>` +
+        `<small>ANA KÖK VE MOD BAŞLANGICI</small>` +
         `<strong>${N[state.root]} ${grp.scaleLabel} → ${idx + 1}. mod (${N[modeRoot]})</strong>` +
-        `${N[state.root]} ${grp.scaleLabel} dizisinin notalarını çal; turuncu renkli <strong>${N[modeRoot]}</strong> notasını merkez kabul et.`;
+        `Ana kök nota <strong>${N[state.root]}</strong> turuncu kalır; seçili modun başlangıç notası <strong>${N[modeRoot]}</strong> mor/sarı halkayla vurgulanır.`;
     }
 
     function renderFretboardFrame(cols) {
@@ -940,13 +963,16 @@
 
     function renderModesView() {
       renderModesSidebar();
-      const { grp, m, modeRoot, scale } = getActiveModeInfo();
+      const { grp, idx, m, modeRoot, scale } = getActiveModeInfo();
+      const modeColor = CHORD_COLORS[idx % CHORD_COLORS.length];
       document.getElementById('boardTitle').textContent = `${N[modeRoot]} ${m[0]}`;
       document.getElementById('chordBar').innerHTML = '';
       document.getElementById('chordDetail').innerHTML =
         `<strong>${N[modeRoot]} ${m[0]} (${N[state.root]} ${grp.scaleLabel} içi)</strong>` +
+        `<span>Ana Kök: <strong>${N[state.root]}</strong></span>` +
+        `<span>Mod Başlangıcı: <strong>${N[modeRoot]}</strong></span>` +
         `<span>Dereceler: ${m[5]}</span>` +
-        `<span>Notalar (${N[modeRoot]} merkez): ${scale.map((n, i) => i === 0 ? `<strong>${N[n]}</strong>` : N[n]).join(' · ')}</span>`;
+        `<span>Notalar: ${scale.map(n => n === state.root || n === modeRoot ? `<strong>${N[n]}</strong>` : N[n]).join(' · ')}</span>`;
       document.getElementById('lyricsPreview').classList.add('hidden');
 
       const cols = state.fretCount + 1;
@@ -957,9 +983,13 @@
           if (!scale.includes(pitch)) {
             return `<span class="fret ${f === 0 ? 'nut' : ''}">${f === 0 ? `<span class="nut-label">${sName}</span>` : ''}</span>`;
           }
-          const isRoot = pitch === modeRoot;
+          const isRoot = pitch === state.root;
+          const isModeStart = !isRoot && pitch === modeRoot;
+          const cls = isRoot ? 'root' : (isModeStart ? 'mode-center' : '');
+          const bg = isRoot ? 'var(--orange)' : (isModeStart ? 'var(--accent)' : modeColor);
+          const title = isRoot ? `${N[pitch]} (Ana Kök Nota)` : (isModeStart ? `${N[pitch]} (Mod Başlangıç Notası)` : `${N[pitch]} (${m[0]})`);
           return `<span class="fret ${f === 0 ? 'nut' : ''}">` +
-            `<i class="dot ${isRoot ? 'root' : ''}" style="background:${isRoot ? 'var(--orange)' : 'var(--lime)'}">${N[pitch]}</i>` +
+            `<i class="dot ${cls}" style="background:${bg}" title="${title}">${N[pitch]}</i>` +
             `</span>`;
         }).join('');
         return `<div class="row" style="--string-h:${thick}px">${frets}</div>`;
@@ -996,12 +1026,16 @@
         titleEl.textContent = 'Klavye Rehberi (Modlar / Gamlar)';
         gridEl.innerHTML = `
           <div class="legend-item">
-            <i class="legend-dot root">D</i>
-            <span><strong>Turuncu / beyaz çerçeveli daire:</strong> Seçili modun <strong>merkez (başlangıç) notası</strong>.</span>
+            <i class="legend-dot root">C</i>
+            <span><strong>Turuncu / beyaz çerçeveli daire:</strong> Seçili ana tonun <strong>kök notası</strong> (her zaman kalır).</span>
           </div>
           <div class="legend-item">
-            <i class="legend-dot" style="background:var(--lime);">E</i>
-            <span><strong>Yeşil daire:</strong> Seçili ana dizideki (Majör veya Doğal Minör) diğer notalar.</span>
+            <i class="legend-dot mode-center">D</i>
+            <span><strong>Mor / sarı çerçeveli daire:</strong> Seçili modun <strong>başlangıç notası</strong> (kök notadan farklıysa ayrılır).</span>
+          </div>
+          <div class="legend-item">
+            <i class="legend-dot" style="background:#4ade80;">E</i>
+            <span><strong>Renkli daire:</strong> Seçili modun diğer notaları (rengi sol listedeki mod noktasıyla aynıdır).</span>
           </div>
           <div class="legend-item">
             <span class="legend-nut">0</span>
