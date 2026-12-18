@@ -622,29 +622,8 @@
       <div class="lyrics-box hidden" id="lyricsPreview"></div>
 
       <div class="legend-box" id="legendBox">
-        <h3>Klavye Rehberi (Lejant)</h3>
-        <div class="legend-grid">
-          <div class="legend-item">
-            <i class="legend-dot root">E</i>
-            <span><strong>Kalın beyaz çerçeveli daire:</strong> Seçili akorun (veya gamın) <strong>kök notası</strong>.</span>
-          </div>
-          <div class="legend-item">
-            <i class="legend-dot" style="background:#60a5fa;">G</i>
-            <span><strong>Renkli daire:</strong> Akorun diğer notaları (rengi yukarıdaki akor düğmesiyle aynıdır).</span>
-          </div>
-          <div class="legend-item">
-            <i class="legend-dot multi">A</i>
-            <span><strong>Çok renkli / kesikli daire:</strong> Birden fazla akorda ortak bulunan nota (üzerine gelince akorları gösterir).</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-nut">0</span>
-            <span><strong>En sol sütun (0):</strong> Boş tel eşiğidir. Soluk G·D·A·E tel adını, renkli daire ise boş tele vurulacağını gösterir.</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-nut" style="font-size:10px;">••</span>
-            <span><strong>Alt noktalar:</strong> 3, 5, 7, 9, 15, 17, 19, 21 tek nokta; 12 ve 24 (oktav) çift nokta perde işaretleridir.</span>
-          </div>
-        </div>
+        <h3 id="legendTitle">Klavye Rehberi (Lejant)</h3>
+        <div class="legend-grid" id="legendGrid"></div>
       </div>
     </section>
   </main>
@@ -987,12 +966,61 @@
       }).join('');
     }
 
+    function renderLegend(isChords) {
+      const titleEl = document.getElementById('legendTitle');
+      const gridEl = document.getElementById('legendGrid');
+      if (isChords) {
+        titleEl.textContent = 'Klavye Rehberi (Akor Yürüyüşü)';
+        gridEl.innerHTML = `
+          <div class="legend-item">
+            <i class="legend-dot root">E</i>
+            <span><strong>Kalın beyaz çerçeveli daire:</strong> Seçili akorun <strong>kök notası</strong>.</span>
+          </div>
+          <div class="legend-item">
+            <i class="legend-dot" style="background:#60a5fa;">G</i>
+            <span><strong>Renkli daire:</strong> Akorun diğer notaları (rengi yukarıdaki akor düğmesiyle aynıdır).</span>
+          </div>
+          <div class="legend-item">
+            <i class="legend-dot multi">A</i>
+            <span><strong>Çok renkli / kesikli daire:</strong> Birden fazla akorda ortak bulunan nota (üzerine gelince akorları gösterir).</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-nut">0</span>
+            <span><strong>En sol sütun (0):</strong> Boş tel eşiğidir. Soluk G·D·A·E tel adını, renkli daire ise boş tele vurulacağını gösterir.</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-nut" style="font-size:10px;">••</span>
+            <span><strong>Alt noktalar:</strong> 3, 5, 7, 9, 15, 17, 19, 21 tek nokta; 12 ve 24 (oktav) çift nokta perde işaretleridir.</span>
+          </div>`;
+      } else {
+        titleEl.textContent = 'Klavye Rehberi (Modlar / Gamlar)';
+        gridEl.innerHTML = `
+          <div class="legend-item">
+            <i class="legend-dot root">D</i>
+            <span><strong>Turuncu / beyaz çerçeveli daire:</strong> Seçili modun <strong>merkez (başlangıç) notası</strong>.</span>
+          </div>
+          <div class="legend-item">
+            <i class="legend-dot" style="background:var(--lime);">E</i>
+            <span><strong>Yeşil daire:</strong> Seçili ana dizideki (Majör veya Doğal Minör) diğer notalar.</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-nut">0</span>
+            <span><strong>En sol sütun (0):</strong> Boş tel eşiğidir. Soluk G·D·A·E tel adını, renkli daire ise boş telin dizide olduğunu gösterir.</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-nut" style="font-size:10px;">••</span>
+            <span><strong>Alt noktalar:</strong> 3, 5, 7, 9, 15, 17, 19, 21 tek nokta; 12 ve 24 (oktav) çift nokta perde işaretleridir.</span>
+          </div>`;
+      }
+    }
+
     function render() {
       const isChords = state.tab === 'chords';
       document.getElementById('asideChords').classList.toggle('hidden', !isChords);
       document.getElementById('asideModes').classList.toggle('hidden', isChords);
       document.querySelectorAll('#viewTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
       document.querySelectorAll('#fretTabs button').forEach(b => b.classList.toggle('active', +b.dataset.frets === state.fretCount));
+      renderLegend(isChords);
       if (isChords) renderChordsView();
       else renderModesView();
     }
