@@ -495,7 +495,20 @@
       pointer-events: none;
       animation: spin-dash 12s linear infinite;
     }
-    .scale i.mode-pill { background: var(--accent); color: #fff; border-color: #fde047; }
+    .mini-scale { display: inline-flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .mini-pill {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid #222;
+      display: inline-grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #16141c;
+    }
+    .mini-pill.root-pill { background: var(--orange) !important; color: #fff; border-color: #222; }
+    .mini-pill.mode-pill { background: var(--accent) !important; color: #fff; border: 2px solid #fde047; box-shadow: 0 0 0 1px #222; }
     .legend-dot.mode-center {
       background: var(--accent);
       color: #fff;
@@ -617,11 +630,6 @@
         <div class="notes" id="notes"></div>
       </div>
       <div id="groups"></div>
-      <div class="info">
-        <small>SEÇİLİ MOD</small>
-        <h3 id="selected"></h3>
-        <div class="scale" id="scale"></div>
-      </div>
       <div class="origin" id="origin"></div>
     </aside>
 
@@ -863,16 +871,11 @@
         }).join('') + `</div></div>`
       ).join('');
 
-      const { grp, idx, m, modeRoot, scale } = getActiveModeInfo();
+      const { grp, idx, m, modeRoot } = getActiveModeInfo();
       document.querySelectorAll('[data-note]').forEach(x => x.classList.toggle('active', +x.dataset.note === state.root));
       document.querySelectorAll('[data-mode]').forEach(x =>
         x.classList.toggle('active', x.dataset.mode === state.mode && x.dataset.group === state.modeGroup)
       );
-      document.getElementById('selected').textContent = `${N[modeRoot]} ${m[0]}`;
-      document.getElementById('scale').innerHTML = scale.map(x => {
-        const cls = x === state.root ? 'root-pill' : (x === modeRoot ? 'mode-pill' : '');
-        return `<i class="${cls}">${N[x]}</i>`;
-      }).join('');
       document.getElementById('origin').innerHTML =
         `<small>ANA KÖK VE MOD BAŞLANGICI</small>` +
         `<strong>${N[state.root]} ${grp.scaleLabel} → ${idx + 1}. mod (${N[modeRoot]})</strong>` +
@@ -967,12 +970,16 @@
       const modeColor = CHORD_COLORS[idx % CHORD_COLORS.length];
       document.getElementById('boardTitle').textContent = `${N[modeRoot]} ${m[0]}`;
       document.getElementById('chordBar').innerHTML = '';
+      const pillsHtml = scale.map(n => {
+        const cls = n === state.root ? 'root-pill' : (n === modeRoot ? 'mode-pill' : '');
+        return `<i class="mini-pill ${cls}" style="background:${modeColor};font-style:normal;">${N[n]}</i>`;
+      }).join('');
       document.getElementById('chordDetail').innerHTML =
         `<strong>${N[modeRoot]} ${m[0]} (${N[state.root]} ${grp.scaleLabel} içi)</strong>` +
         `<span>Ana Kök: <strong>${N[state.root]}</strong></span>` +
         `<span>Mod Başlangıcı: <strong>${N[modeRoot]}</strong></span>` +
         `<span>Dereceler: ${m[5]}</span>` +
-        `<span>Notalar: ${scale.map(n => n === state.root || n === modeRoot ? `<strong>${N[n]}</strong>` : N[n]).join(' · ')}</span>`;
+        `<span class="mini-scale">${pillsHtml}</span>`;
       document.getElementById('lyricsPreview').classList.add('hidden');
 
       const cols = state.fretCount + 1;
