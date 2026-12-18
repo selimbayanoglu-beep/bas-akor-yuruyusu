@@ -682,14 +682,18 @@
       [/^$/, [0,4,7]]
     ];
     const M = {
-      ionian: ['Ionian','Majör',1,0,[0,2,4,5,7,9,11],'1 2 3 4 5 6 7'],
-      lydian: ['Lydian','Majör',4,5,[0,2,4,6,7,9,11],'1 2 3 ♯4 5 6 7'],
-      mixolydian: ['Mixolydian','Majör',5,7,[0,2,4,5,7,9,10],'1 2 3 4 5 6 ♭7'],
-      dorian: ['Dorian','Minör',2,2,[0,2,3,5,7,9,10],'1 2 ♭3 4 5 6 ♭7'],
-      phrygian: ['Phrygian','Minör',3,4,[0,1,3,5,7,8,10],'1 ♭2 ♭3 4 5 ♭6 ♭7'],
-      aeolian: ['Aeolian','Minör',6,9,[0,2,3,5,7,8,10],'1 2 ♭3 4 5 ♭6 ♭7'],
-      locrian: ['Locrian','Minör',7,11,[0,1,3,5,6,8,10],'1 ♭2 ♭3 4 ♭5 ♭6 ♭7']
+      ionian: ['İyoniyen (Ionian)','Majör',1,0,[0,2,4,5,7,9,11],'1 2 3 4 5 6 7'],
+      dorian: ['Doryen (Dorian)','Minör',2,2,[0,2,3,5,7,9,10],'1 2 ♭3 4 5 6 ♭7'],
+      phrygian: ['Frijiyen (Phrygian)','Minör',3,4,[0,1,3,5,7,8,10],'1 ♭2 ♭3 4 5 ♭6 ♭7'],
+      lydian: ['Lidyen (Lydian)','Majör',4,5,[0,2,4,6,7,9,11],'1 2 3 ♯4 5 6 7'],
+      mixolydian: ['Miksolidyen (Mixolydian)','Majör',5,7,[0,2,4,5,7,9,10],'1 2 3 4 5 6 ♭7'],
+      aeolian: ['Aeoliyen (Aeolian)','Doğal Minör',6,9,[0,2,3,5,7,8,10],'1 2 ♭3 4 5 ♭6 ♭7'],
+      locrian: ['Lokriyen (Locrian)','Lokriyen',7,11,[0,1,3,5,6,8,10],'1 ♭2 ♭3 4 ♭5 ♭6 ♭7']
     };
+    const MODE_GROUPS = [
+      { id: 'major', title: 'Majör Dizinin Modları', order: ['ionian','dorian','phrygian','lydian','mixolydian','aeolian','locrian'] },
+      { id: 'minor', title: 'Doğal Minör Dizinin Modları', order: ['aeolian','locrian','ionian','dorian','phrygian','lydian','mixolydian'] }
+    ];
     const STRINGS = [['G',7,1.5],['D',2,2.2],['A',9,3],['E',4,3.8]];
     const FRET_MARKERS = new Set([3,5,7,9,12,15,17,19,21,24]);
     const STORAGE_KEY = 'bas_akor_yuruyusu_songs_v1';
@@ -705,7 +709,8 @@
       selectedChord: 'ALL',
       lyrics: '',
       root: 0,
-      mode: 'ionian'
+      mode: 'ionian',
+      modeGroup: 'major'
     };
 
     function parseChord(token) {
@@ -823,17 +828,20 @@
       const groupsEl = document.getElementById('groups');
       if (!notesEl.innerHTML) {
         notesEl.innerHTML = N.map((n, i) => `<button data-note="${i}">${n}</button>`).join('');
-        groupsEl.innerHTML = ['Majör', 'Minör'].map(g =>
-          `<div class="panel-section"><h2 style="margin-bottom:8px;">${g.toUpperCase()} KARAKTER</h2><div class="modes">` +
-          Object.entries(M).filter(x => x[1][1] === g).map(([k, v]) =>
-            `<button data-mode="${k}"><span>${v[0]}</span><small>${v[5]}</small></button>`
-          ).join('') + `</div></div>`
+        groupsEl.innerHTML = MODE_GROUPS.map(g =>
+          `<div class="panel-section"><h2 style="margin-bottom:8px;">${g.title}</h2><div class="modes">` +
+          g.order.map((k, idx) => {
+            const v = M[k];
+            return `<button data-group="${g.id}" data-mode="${k}"><span>${idx + 1}. ${v[0]}</span><small>${v[5]}</small></button>`;
+          }).join('') + `</div></div>`
         ).join('');
       }
       const m = M[state.mode];
       const scale = m[4].map(x => (state.root + x) % 12);
       document.querySelectorAll('[data-note]').forEach(x => x.classList.toggle('active', +x.dataset.note === state.root));
-      document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('active', x.dataset.mode === state.mode));
+      document.querySelectorAll('[data-mode]').forEach(x =>
+        x.classList.toggle('active', x.dataset.mode === state.mode && x.dataset.group === state.modeGroup)
+      );
       document.getElementById('selected').textContent = N[state.root] + ' ' + m[0];
       document.getElementById('scale').innerHTML = scale.map((x, idx) =>
         `<i class="${idx === 0 ? 'root-pill' : ''}">${N[x]}</i>`
@@ -1009,7 +1017,10 @@
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.note !== undefined) state.root = +b.dataset.note;
-      if (b.dataset.mode) state.mode = b.dataset.mode;
+      if (b.dataset.mode) {
+        state.mode = b.dataset.mode;
+        if (b.dataset.group) state.modeGroup = b.dataset.group;
+      }
       render();
     };
     document.getElementById('saveSongBtn').onclick = () => {
