@@ -1059,7 +1059,8 @@
       statusEl.className = 'status-msg';
       statusEl.textContent = 'Akorlar aranıyor...';
       try {
-        const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+        const basePath = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+        const res = await fetch(basePath + 'api/search?q=' + encodeURIComponent(q));
         const data = await res.json();
         if (!res.ok || !data.chords || !data.chords.length) {
           statusEl.className = 'status-msg err';

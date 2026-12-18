@@ -107,7 +107,7 @@ class AppHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/api/search":
+        if parsed.path.endswith("/api/search"):
             params = urllib.parse.parse_qs(parsed.query)
             q = (params.get("q") or [""])[0].strip()
             if not q:
