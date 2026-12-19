@@ -147,6 +147,13 @@ def find_song_chords(query: str) -> dict:
     return {"error": "Sayfalar tarandı ancak net akor dizilimi çıkarılamadı. Söz/akor metnini yapıştırabilirsiniz."}
 
 
+def search_youtube_ids(query: str) -> list[str]:
+    url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote_plus(query)
+    page = fetch_url(url, timeout=8)
+    ids = list(dict.fromkeys(re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', page)))
+    return ids[:5]
+
+
 class AppHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT_DIR), **kwargs)
@@ -165,6 +172,21 @@ class AppHandler(SimpleHTTPRequestHandler):
                 self._send_json(status, result)
             except Exception as exc:
                 self._send_json(502, {"error": f"Akor araması sırasında bağlantı hatası: {exc}"})
+            return
+        if parsed.path.endswith("/api/yt"):
+            params = urllib.parse.parse_qs(parsed.query)
+            q = (params.get("q") or [""])[0].strip()
+            if not q:
+                self._send_json(400, {"error": "Şarkı adı boş olamaz."})
+                return
+            try:
+                ids = search_youtube_ids(q)
+                if not ids:
+                    self._send_json(404, {"error": "YouTube'da uygun video bulunamadı."})
+                    return
+                self._send_json(200, {"ids": ids, "query": q})
+            except Exception as exc:
+                self._send_json(502, {"error": f"YouTube araması başarısız: {exc}"})
             return
         super().do_GET()
 
