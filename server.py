@@ -7,10 +7,17 @@ import json
 import os
 from pathlib import Path
 import re
+import threading
 import urllib.parse
 import urllib.request
 
 ROOT_DIR = Path(__file__).resolve().parent
+SONGS_FILE = ROOT_DIR / "songs.json"
+SONGS_LOCK = threading.Lock()
+DEFAULT_SONGS = [
+    {"id": "ex-1", "title": "Örnek: Em - D - C - Am", "chords": ["Em", "D", "C", "Am"], "lyrics": ""},
+    {"id": "ex-2", "title": "Örnek: Cm - Fm - G - Cm", "chords": ["Cm", "Fm", "G"], "lyrics": ""},
+]
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
@@ -174,6 +181,20 @@ def fetch_lyrics_lrclib(query: str) -> dict:
     return {"error": "Söz bulunamadı."}
 
 
+def load_songs_file() -> list[dict]:
+    if not SONGS_FILE.exists():
+        return list(DEFAULT_SONGS)
+    try:
+        data = json.loads(SONGS_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else list(DEFAULT_SONGS)
+    except Exception:
+        return list(DEFAULT_SONGS)
+
+
+def save_songs_file(songs: list[dict]) -> None:
+    SONGS_FILE.write_text(json.dumps(songs, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 class AppHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT_DIR), **kwargs)
@@ -221,7 +242,52 @@ class AppHandler(SimpleHTTPRequestHandler):
             except Exception as exc:
                 self._send_json(502, {"error": f"Söz araması başarısız: {exc}"})
             return
+        if parsed.path.endswith("/api/songs"):
+            with SONGS_LOCK:
+                self._send_json(200, {"songs": load_songs_file()})
+            return
         super().do_GET()
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if not parsed.path.endswith("/api/songs"):
+            self._send_json(404, {"error": "Bilinmeyen uç"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8")
+            payload = json.loads(raw) if raw else {}
+        except Exception as exc:
+            self._send_json(400, {"error": f"Geçersiz JSON: {exc}"})
+            return
+        incoming = payload.get("songs") if isinstance(payload.get("songs"), list) else ([payload.get("song")] if isinstance(payload.get("song"), dict) else [])
+        with SONGS_LOCK:
+            current = load_songs_file()
+            by_id = {s.get("id"): s for s in current if s.get("id")}
+            for item in incoming:
+                sid = item.get("id")
+                if sid and sid not in by_id:
+                    current.insert(0, item)
+                    by_id[sid] = item
+                elif sid:
+                    by_id[sid].update(item)
+            save_songs_file(current)
+            self._send_json(200, {"songs": current})
+
+    def do_DELETE(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if not parsed.path.endswith("/api/songs"):
+            self._send_json(404, {"error": "Bilinmeyen uç"})
+            return
+        params = urllib.parse.parse_qs(parsed.query)
+        sid = (params.get("id") or [""])[0].strip()
+        if not sid:
+            self._send_json(400, {"error": "Şarkı id gerekli"})
+            return
+        with SONGS_LOCK:
+            current = [s for s in load_songs_file() if s.get("id") != sid]
+            save_songs_file(current)
+            self._send_json(200, {"songs": current})
 
     def _send_json(self, code: int, payload: dict):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
