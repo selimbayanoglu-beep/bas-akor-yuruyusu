@@ -65,6 +65,14 @@
       background: var(--soft);
       color: var(--accent);
     }
+    .version-badge {
+      font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #9ed952;
+      background: var(--lime);
+      color: #1c2810;
+    }
     .header-controls {
       margin-left: auto;
       display: flex;
@@ -628,6 +636,7 @@
   <header>
     <h1>Bas Akor Yürüyüşü</h1>
     <span class="tuning-badge">E · A · D · G</span>
+    <span class="version-badge" id="appVersion">v1.0</span>
     <div class="header-controls">
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
