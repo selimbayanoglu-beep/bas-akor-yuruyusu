@@ -549,17 +549,6 @@
       background: var(--muted);
       display: block;
     }
-    .lyrics-box {
-      padding: 14px 16px;
-      background: var(--paper);
-      border: 1.5px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      max-height: 260px;
-      overflow-y: auto;
-    }
     /* Doğaçlama Sekmesi Stilleri */
     .dot.scale-bg {
       opacity: 0.34;
@@ -678,7 +667,7 @@
   <header>
     <h1>Bas Akor Yürüyüşü</h1>
     <span class="tuning-badge" id="tuningBadge" title="Bas gitar standart akordu">Akort: E · A · D · G</span>
-    <span class="version-badge" id="appVersion">v2.0</span>
+    <span class="version-badge" id="appVersion">v2.1</span>
     <div class="header-controls">
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
@@ -835,8 +824,6 @@
         <div class="board" id="board"></div>
         <div class="markers" id="markers"></div>
       </div>
-
-      <div class="lyrics-box hidden" id="lyricsPreview"></div>
 
       <div class="studio-dock hidden" id="studioDock">
         <div class="studio-dock-head">
@@ -1116,7 +1103,6 @@
       const chordBar = document.getElementById('chordBar');
       const chordDetail = document.getElementById('chordDetail');
       const boardTitle = document.getElementById('boardTitle');
-      const lyricsBox = document.getElementById('lyricsPreview');
 
       if (!parsedChords.length) {
         chordBar.innerHTML = '';
@@ -1142,13 +1128,6 @@
             `<span>Kök Nota: <strong>${N[active.root]}</strong></span>` +
             `<span>Notalar: ${active.notes.map(n => n === active.root ? `<strong>${N[n]}</strong>` : N[n]).join(' · ')}</span>`;
         }
-      }
-
-      if (state.lyrics.trim()) {
-        lyricsBox.classList.remove('hidden');
-        lyricsBox.textContent = state.lyrics;
-      } else {
-        lyricsBox.classList.add('hidden');
       }
 
       const activeList = state.selectedChord === 'ALL'
@@ -1193,7 +1172,6 @@
         `<span>Mod Başlangıcı: <strong>${N[modeRoot]}</strong></span>` +
         `<span>Dereceler: ${m[5]}</span>` +
         `<span class="mini-scale">${pillsHtml}</span>`;
-      document.getElementById('lyricsPreview').classList.add('hidden');
 
       const cols = state.fretCount + 1;
       renderFretboardFrame(cols);
@@ -1409,7 +1387,6 @@
       const chordBar = document.getElementById('chordBar');
       const chordDetail = document.getElementById('chordDetail');
       const boardTitle = document.getElementById('boardTitle');
-      document.getElementById('lyricsPreview').classList.add('hidden');
 
       if (!parsedChords.length || !activeMode) {
         boardTitle.textContent = 'Doğaçlama Rehberi';
@@ -1777,17 +1754,11 @@
         const delta = Math.floor(carry);
         carry -= delta;
         const rawEl = document.getElementById('rawLyricsInput');
-        const prevEl = document.getElementById('lyricsPreview');
-        let moved = false;
         if (rawEl && rawEl.scrollTop + rawEl.clientHeight < rawEl.scrollHeight - 1) {
           rawEl.scrollTop += delta;
-          moved = true;
+        } else {
+          stopAutoScroll();
         }
-        if (prevEl && !prevEl.classList.contains('hidden') && prevEl.scrollTop + prevEl.clientHeight < prevEl.scrollHeight - 1) {
-          prevEl.scrollTop += delta;
-          moved = true;
-        }
-        if (!moved) stopAutoScroll();
       }, 50);
     }
     document.getElementById('autoScrollBtn').onclick = () => {
@@ -1800,7 +1771,6 @@
     document.getElementById('scrollTopBtn').onclick = () => {
       stopAutoScroll();
       document.getElementById('rawLyricsInput').scrollTop = 0;
-      document.getElementById('lyricsPreview').scrollTop = 0;
     };
 
     async function loadStudioLyrics(q) {
@@ -2101,17 +2071,11 @@
         const delta = Math.floor(carry);
         carry -= delta;
         const rawEl = document.getElementById('rawLyricsInput');
-        const prevEl = document.getElementById('lyricsPreview');
-        let moved = false;
         if (rawEl && rawEl.scrollTop + rawEl.clientHeight < rawEl.scrollHeight - 1) {
           rawEl.scrollTop += delta;
-          moved = true;
+        } else {
+          stopAutoScroll();
         }
-        if (prevEl && !prevEl.classList.contains('hidden') && prevEl.scrollTop + prevEl.clientHeight < prevEl.scrollHeight - 1) {
-          prevEl.scrollTop += delta;
-          moved = true;
-        }
-        if (!moved) stopAutoScroll();
       }, 50);
     }
     document.getElementById('autoScrollBtn').onclick = () => {
@@ -2124,7 +2088,6 @@
     document.getElementById('scrollTopBtn').onclick = () => {
       stopAutoScroll();
       document.getElementById('rawLyricsInput').scrollTop = 0;
-      document.getElementById('lyricsPreview').scrollTop = 0;
     };
 
     async function loadStudioLyrics(q) {
