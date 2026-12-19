@@ -636,7 +636,7 @@
   <header>
     <h1>Bas Akor Yürüyüşü</h1>
     <span class="tuning-badge" id="tuningBadge" title="Bas gitar standart akordu">Akort: E · A · D · G</span>
-    <span class="version-badge" id="appVersion">v1.4</span>
+    <span class="version-badge" id="appVersion">v1.5</span>
     <div class="header-controls">
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
@@ -671,6 +671,7 @@
         <div class="row-flex">
           <input type="text" id="songQueryInput" placeholder="Sanatçı - Şarkı adı (ör. Duman - Senden Daha Güzel)">
           <button class="btn primary" id="searchOnlineBtn">Bul</button>
+          <button class="btn" id="ytMusicBtn" title="Müziği YouTube Music'te aç">YT Music</button>
         </div>
         <div class="status-msg" id="searchStatus">Şarkı adı yazıp Bul'a basın (yerel sunucu açıksa internetten çeker).</div>
       </div>
@@ -727,6 +728,9 @@
         <div class="row-flex">
           <input type="file" id="audioFileInput" accept="audio/*" style="font-size:11px;padding:6px;">
           <button class="btn" id="analyzeAudioBtn">Dinle</button>
+        </div>
+        <div class="row-flex" style="margin-top:8px;">
+          <button class="btn" id="ytMusicImprovBtn" style="flex:1;">YouTube Music'te Aç</button>
         </div>
         <div class="status-msg" id="audioStatus">İsteğe bağlı: .mp3, .wav veya .m4a seçip akor/mod tahmini alabilirsiniz.</div>
       </div>
@@ -1669,6 +1673,16 @@
       }
     };
 
+    function openInYouTubeMusic() {
+      const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
+      const url = q
+        ? 'https://music.youtube.com/search?q=' + encodeURIComponent(q)
+        : 'https://music.youtube.com/';
+      window.open(url, '_blank', 'noopener');
+    }
+    document.getElementById('ytMusicBtn').onclick = openInYouTubeMusic;
+    document.getElementById('ytMusicImprovBtn').onclick = openInYouTubeMusic;
+
     refreshSavedSongsDropdown();
     };
 
@@ -1833,6 +1847,16 @@
         statusEl.textContent = 'Ses dosyası çözülemedi veya analiz edilemedi.';
       }
     };
+
+    function openInYouTubeMusic() {
+      const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
+      const url = q
+        ? 'https://music.youtube.com/search?q=' + encodeURIComponent(q)
+        : 'https://music.youtube.com/';
+      window.open(url, '_blank', 'noopener');
+    }
+    document.getElementById('ytMusicBtn').onclick = openInYouTubeMusic;
+    document.getElementById('ytMusicImprovBtn').onclick = openInYouTubeMusic;
 
     refreshSavedSongsDropdown();
     render();
