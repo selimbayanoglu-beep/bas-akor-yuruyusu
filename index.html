@@ -552,6 +552,69 @@
       max-height: 260px;
       overflow-y: auto;
     }
+    /* Doğaçlama Sekmesi Stilleri */
+    .dot.scale-bg {
+      opacity: 0.34;
+      transform: scale(0.84);
+      border-color: rgba(255,255,255,0.22);
+      box-shadow: none;
+    }
+    .dot.scale-bg:hover { opacity: 0.85; transform: scale(1.06); }
+    .dot.out-scale {
+      border: 2.5px dashed #fb7185;
+      box-shadow: 0 0 0 2px #1a1720, 0 0 10px rgba(251, 113, 133, 0.55);
+    }
+    .sug-list { display: grid; gap: 7px; }
+    .sug-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--cream);
+      padding: 9px 11px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+    .sug-card:hover { background: var(--soft); transform: translateY(-1px); }
+    .sug-card.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .sug-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 13px; }
+    .sug-score {
+      font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--lime);
+      color: #1c2810;
+    }
+    .sug-reason { font-size: 11px; margin-top: 3px; opacity: 0.82; line-height: 1.35; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      margin-top: 6px;
+    }
+    .check-row input { width: auto; accent-color: var(--accent); cursor: pointer; }
+    .beat-dots { display: inline-flex; gap: 5px; align-items: center; margin-left: auto; }
+    .beat-dots i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      display: block;
+      transition: transform 0.08s, background 0.08s;
+    }
+    .beat-dots i.on { background: var(--orange); transform: scale(1.3); }
+    .warn-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #ffe4e6;
+      color: #9f1239;
+      border: 1px solid #fda4af;
+      font-size: 12px;
+      font-weight: 700;
+    }
     .hidden { display: none !important; }
 
     @media (max-width: 860px) {
@@ -569,6 +632,7 @@
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
         <button data-tab="modes">Modlar / Gamlar</button>
+        <button data-tab="improv">Doğaçlama</button>
       </div>
       <div class="seg" id="fretTabs">
         <button data-frets="12">12 Perde</button>
@@ -631,6 +695,53 @@
       </div>
       <div id="groups"></div>
       <div class="origin" id="origin"></div>
+    </aside>
+
+    <!-- SOL PANEL: DOĞAÇLAMA -->
+    <aside id="asideImprov" class="hidden">
+      <div class="panel-section">
+        <h2>1 · Parçadaki Akorlar</h2>
+        <div class="row-flex">
+          <input type="text" id="improvChordsInput" placeholder="Ör: Em D C Am">
+          <button class="btn primary" id="improvAnalyzeBtn">Analiz Et</button>
+        </div>
+        <div class="status-msg" id="improvInfoMsg">Akorlara göre en uygun modları ve güvenli notaları çıkarır.</div>
+      </div>
+
+      <div class="panel-section">
+        <h2>2 · Ses Dosyasından Bul (Opsiyonel)</h2>
+        <div class="row-flex">
+          <input type="file" id="audioFileInput" accept="audio/*" style="font-size:11px;padding:6px;">
+          <button class="btn" id="analyzeAudioBtn">Dinle</button>
+        </div>
+        <div class="status-msg" id="audioStatus">İsteğe bağlı: .mp3, .wav veya .m4a seçip akor/mod tahmini alabilirsiniz.</div>
+      </div>
+
+      <div class="panel-section">
+        <h2>3 · Önerilen Modlar</h2>
+        <div class="sug-list" id="improvSuggestions"></div>
+        <label class="check-row"><input type="checkbox" id="optShowBg" checked> Güvenli mod notalarını arka planda göster</label>
+        <label class="check-row"><input type="checkbox" id="optShowTarget" checked> Çalan akorun hedef notalarını vurgula</label>
+        <label class="check-row"><input type="checkbox" id="optPentatonic"> Pentatonik sadeleştirme (5 nota)</label>
+      </div>
+
+      <div class="panel-section">
+        <h2>4 · Pratik Döngüsü (Opsiyonel)</h2>
+        <div class="row-flex" style="margin-bottom:8px;">
+          <input type="text" id="bpmInput" value="90" style="width:70px;" title="Tempo (BPM)">
+          <span style="font-size:12px;font-weight:700;">BPM</span>
+          <select id="beatsPerBar" style="width:82px;">
+            <option value="4" selected>4/4</option>
+            <option value="3">3/4</option>
+          </select>
+          <button class="btn primary" id="loopToggleBtn" style="margin-left:auto;">Başlat</button>
+        </div>
+        <div class="row-flex">
+          <label class="check-row" style="margin-top:0;"><input type="checkbox" id="optMetronome" checked> Tık sesi</label>
+          <label class="check-row" style="margin-top:0;"><input type="checkbox" id="optBassSound"> Bas sesi</label>
+          <span class="beat-dots" id="beatDots"></span>
+        </div>
+      </div>
     </aside>
 
     <!-- SAĞ PANEL: KLAVYE -->
@@ -730,7 +841,16 @@
       lyrics: '',
       root: 0,
       mode: 'ionian',
-      modeGroup: 'major'
+      modeGroup: 'major',
+      improvModKey: null,
+      improvModRoot: null,
+      improvActiveIdx: 0,
+      showBgScale: true,
+      showTargetChord: true,
+      pentatonicOnly: false,
+      loopRunning: false,
+      loopTimer: null,
+      loopBeat: 0
     };
 
     function parseChord(token) {
@@ -1029,7 +1149,7 @@
             <span class="legend-nut" style="font-size:10px;">••</span>
             <span><strong>Alt noktalar:</strong> 3, 5, 7, 9, 15, 17, 19, 21 tek nokta; 12 ve 24 (oktav) çift nokta perde işaretleridir.</span>
           </div>`;
-      } else {
+      } else if (state.tab === 'modes') {
         titleEl.textContent = 'Klavye Rehberi (Modlar / Gamlar)';
         gridEl.innerHTML = `
           <div class="legend-item">
@@ -1052,18 +1172,220 @@
             <span class="legend-nut" style="font-size:10px;">••</span>
             <span><strong>Alt noktalar:</strong> 3, 5, 7, 9, 15, 17, 19, 21 tek nokta; 12 ve 24 (oktav) çift nokta perde işaretleridir.</span>
           </div>`;
+      } else {
+        titleEl.textContent = 'Klavye Rehberi (Doğaçlama)';
+        gridEl.innerHTML = `
+          <div class="legend-item">
+            <i class="legend-dot root">E</i>
+            <span><strong>Turuncu / beyaz çerçeveli daire:</strong> Çalan akorun <strong>kök notası</strong> (en güvenli bas notası).</span>
+          </div>
+          <div class="legend-item">
+            <i class="legend-dot" style="background:#60a5fa;">B</i>
+            <span><strong>Mavi / yeşil daire:</strong> Akorun <strong>5'li</strong> (mavi) ve <strong>3'lü / 7'li</strong> (yeşil) hedef notaları.</span>
+          </div>
+          <div class="legend-item">
+            <i class="legend-dot scale-bg" style="background:#a78bfa;opacity:.5;">A</i>
+            <span><strong>Soluk daire:</strong> Seçili modun güvenli yürüyüş notaları (akordan akora geçişte kullanabilirsiniz).</span>
+          </div>
+          <div class="legend-item">
+            <i class="legend-dot out-scale" style="background:#fb7185;">G♯</i>
+            <span><strong>Pembe kesikli daire:</strong> Mod dışı akor notası (o akor çalarken dikkat edilecek renk notası).</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-nut">0</span>
+            <span><strong>En sol sütun (0):</strong> Boş tel eşiğidir. Alt noktalar 3,5,7,9,12(çift),15,17,19,21,24(çift) perdeleridir.</span>
+          </div>`;
       }
+    }
+
+    const MODE_HINTS = {
+      ionian: 'Parlak majör karakter',
+      dorian: 'Yumuşak minör · ♮6 yürüyüşü',
+      phrygian: 'İspanyol / gergin ♭2 karakter',
+      lydian: 'Rüya gibi parlak ♯4',
+      mixolydian: 'Blues / rock ♭7 karakter',
+      aeolian: 'Doğal minör · en yaygın',
+      locrian: 'Yarı eksilmiş ♭5 gerilimi'
+    };
+
+    function analyzeChordsForModes(chordNames) {
+      const parsed = chordNames.map(parseChord).filter(Boolean);
+      if (!parsed.length) return [];
+      const noteWeights = new Array(12).fill(0);
+      let totalWeight = 0;
+      parsed.forEach((ch, idx) => {
+        const w = idx === 0 ? 2 : (idx === parsed.length - 1 ? 1.5 : 1);
+        ch.notes.forEach(n => { noteWeights[n] += w; totalWeight += w; });
+      });
+      const firstRoot = parsed[0].root;
+      const lastRoot = parsed[parsed.length - 1].root;
+      const candidates = [];
+      for (let r = 0; r < 12; r++) {
+        for (const [mKey, mVal] of Object.entries(M)) {
+          const scale = mVal[4].map(o => (r + o) % 12);
+          let matchedW = 0;
+          for (let n = 0; n < 12; n++) {
+            if (scale.includes(n)) matchedW += noteWeights[n];
+          }
+          const fitPct = Math.round((matchedW / (totalWeight || 1)) * 100);
+          let rank = fitPct;
+          const reasons = [`%${fitPct} nota uyumu`];
+          if (r === firstRoot) { rank += 12; reasons.push(`İlk akor (${parsed[0].name}) merkez`); }
+          else if (r === lastRoot) { rank += 6; reasons.push(`Son akor (${parsed[parsed.length - 1].name}) merkez`); }
+          if (mKey === 'aeolian' || mKey === 'ionian') rank += 2;
+          candidates.push({ root: r, modeKey: mKey, name: `${N[r]} ${mVal[0]}`, fitPct, rank, scale, reason: reasons.join(' · ') });
+        }
+      }
+      candidates.sort((a, b) => b.rank - a.rank);
+      return candidates.slice(0, 4);
+    }
+
+    function getPentatonicScale(root, modeKey) {
+      const minorLike = ['dorian','phrygian','aeolian','locrian'].includes(modeKey);
+      const iv = minorLike ? [0,3,5,7,10] : [0,2,4,7,9];
+      return iv.map(o => (root + o) % 12);
+    }
+
+    let audioCtx = null;
+    function ensureAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playClick(accent) {
+      const ctx = ensureAudioCtx();
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = accent ? 1100 : 750;
+      g.gain.setValueAtTime(accent ? 0.14 : 0.07, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+      osc.connect(g).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.06);
+    }
+    function playBassRoot(pitch) {
+      const ctx = ensureAudioCtx();
+      const midi = 28 + ((pitch - 4 + 12) % 12);
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.24, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(g).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.48);
+    }
+
+    function stopImprovLoop() {
+      if (state.loopTimer) { clearInterval(state.loopTimer); state.loopTimer = null; }
+      state.loopRunning = false;
+      state.loopBeat = 0;
+      const btn = document.getElementById('loopToggleBtn');
+      if (btn) btn.textContent = 'Başlat';
+      const dots = document.getElementById('beatDots');
+      if (dots) dots.innerHTML = '';
+    }
+
+    function renderImprovView() {
+      const parsedChords = state.chords.map((c, idx) => ({
+        ...parseChord(c),
+        color: CHORD_COLORS[idx % CHORD_COLORS.length]
+      })).filter(c => c && c.notes);
+
+      document.getElementById('improvChordsInput').value = state.chords.join(' ');
+      const suggestions = analyzeChordsForModes(state.chords);
+      if (suggestions.length && (state.improvModRoot === null || !suggestions.some(s => s.root === state.improvModRoot && s.modeKey === state.improvModKey))) {
+        state.improvModRoot = suggestions[0].root;
+        state.improvModKey = suggestions[0].modeKey;
+      }
+      const activeMode = suggestions.find(s => s.root === state.improvModRoot && s.modeKey === state.improvModKey) || suggestions[0];
+
+      const sugEl = document.getElementById('improvSuggestions');
+      sugEl.innerHTML = suggestions.length
+        ? suggestions.map(s => {
+            const isAct = activeMode && s.root === activeMode.root && s.modeKey === activeMode.modeKey;
+            return `<button class="sug-card ${isAct ? 'active' : ''}" data-sug-root="${s.root}" data-sug-mode="${s.modeKey}">` +
+              `<div class="sug-top"><span>${s.name}</span><span class="sug-score">%${s.fitPct}</span></div>` +
+              `<div class="sug-reason">${s.reason} · ${MODE_HINTS[s.modeKey] || ''}</div></button>`;
+          }).join('')
+        : '<div class="status-msg">Önce akor girin.</div>';
+
+      const chordBar = document.getElementById('chordBar');
+      const chordDetail = document.getElementById('chordDetail');
+      const boardTitle = document.getElementById('boardTitle');
+      document.getElementById('lyricsPreview').classList.add('hidden');
+
+      if (!parsedChords.length || !activeMode) {
+        boardTitle.textContent = 'Doğaçlama Rehberi';
+        chordBar.innerHTML = '';
+        chordDetail.innerHTML = '<span>Doğaçlama önerisi için en az bir akor girin.</span>';
+        return;
+      }
+
+      if (state.improvActiveIdx >= parsedChords.length) state.improvActiveIdx = 0;
+      const curChord = parsedChords[state.improvActiveIdx];
+      const bgScale = state.pentatonicOnly
+        ? getPentatonicScale(activeMode.root, activeMode.modeKey)
+        : activeMode.scale;
+
+      boardTitle.textContent = `Doğaçlama: ${activeMode.name}${state.pentatonicOnly ? ' (Pentatonik)' : ''}`;
+      chordBar.innerHTML = parsedChords.map((c, idx) =>
+        `<button class="chord-btn ${idx === state.improvActiveIdx ? 'active' : ''}" data-improv-idx="${idx}">` +
+        `<i class="chord-swatch" style="background:${c.color}"></i>${c.name}</button>`
+      ).join('');
+
+      const fifthPitch = (curChord.root + 7) % 12;
+      const outNotes = curChord.notes.filter(n => !activeMode.scale.includes(n));
+      const colorNotes = curChord.notes.filter(n => n !== curChord.root && n !== fifthPitch);
+      chordDetail.innerHTML =
+        `<strong>Çalan Akor: ${curChord.name}</strong>` +
+        `<span>Kök: <strong>${N[curChord.root]}</strong></span>` +
+        (curChord.notes.includes(fifthPitch) ? `<span>5'li: <strong>${N[fifthPitch]}</strong></span>` : '') +
+        (colorNotes.length ? `<span>Renk (3'lü/7'li): <strong>${colorNotes.map(n => N[n]).join(' · ')}</strong></span>` : '') +
+        (outNotes.length ? `<span class="warn-pill">⚠ Mod dışı: ${outNotes.map(n => N[n]).join(', ')}</span>` : '');
+
+      const cols = state.fretCount + 1;
+      renderFretboardFrame(cols);
+      document.getElementById('board').innerHTML = STRINGS.map(([sName, openNote, thick]) => {
+        const frets = Array.from({length: cols}, (_, f) => {
+          const pitch = (openNote + f) % 12;
+          const inChord = state.showTargetChord && curChord.notes.includes(pitch);
+          const inScale = state.showBgScale && bgScale.includes(pitch);
+          if (!inChord && !inScale) {
+            return `<span class="fret ${f === 0 ? 'nut' : ''}">${f === 0 ? `<span class="nut-label">${sName}</span>` : ''}</span>`;
+          }
+          if (inChord) {
+            const isRoot = pitch === curChord.root;
+            const isFifth = pitch === fifthPitch;
+            const isOut = !activeMode.scale.includes(pitch);
+            const bg = isOut ? '#fb7185' : (isRoot ? 'var(--orange)' : (isFifth ? '#60a5fa' : '#4ade80'));
+            const cls = isRoot ? 'root' : (isOut ? 'out-scale' : '');
+            const title = isRoot ? `${N[pitch]} (Kök)` : (isOut ? `${N[pitch]} (Mod dışı hedef)` : (isFifth ? `${N[pitch]} (5'li)` : `${N[pitch]} (Akor rengi)`));
+            return `<span class="fret ${f === 0 ? 'nut' : ''}"><i class="dot ${cls}" style="background:${bg}" title="${title}">${N[pitch]}</i></span>`;
+          }
+          return `<span class="fret ${f === 0 ? 'nut' : ''}"><i class="dot scale-bg" style="background:#a78bfa;color:#fff;" title="${N[pitch]} (Güvenli mod notası)">${N[pitch]}</i></span>`;
+        }).join('');
+        return `<div class="row" style="--string-h:${thick}px">${frets}</div>`;
+      }).join('');
     }
 
     function render() {
       const isChords = state.tab === 'chords';
+      const isModes = state.tab === 'modes';
+      const isImprov = state.tab === 'improv';
+      if (!isImprov && state.loopRunning) stopImprovLoop();
       document.getElementById('asideChords').classList.toggle('hidden', !isChords);
-      document.getElementById('asideModes').classList.toggle('hidden', isChords);
+      document.getElementById('asideModes').classList.toggle('hidden', !isModes);
+      document.getElementById('asideImprov').classList.toggle('hidden', !isImprov);
       document.querySelectorAll('#viewTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
       document.querySelectorAll('#fretTabs button').forEach(b => b.classList.toggle('active', +b.dataset.frets === state.fretCount));
       renderLegend(isChords);
       if (isChords) renderChordsView();
-      else renderModesView();
+      else if (isModes) renderModesView();
+      else renderImprovView();
     }
 
     // Olay Dinleyicileri
@@ -1080,10 +1402,10 @@
       render();
     };
     document.getElementById('chordBar').onclick = e => {
-      const b = e.target.closest('button[data-chord]');
-      if (!b) return;
-      state.selectedChord = b.dataset.chord;
-      render();
+      const cb = e.target.closest('button[data-chord]');
+      if (cb) { state.selectedChord = cb.dataset.chord; render(); return; }
+      const ib = e.target.closest('button[data-improv-idx]');
+      if (ib) { state.improvActiveIdx = +ib.dataset.improvIdx; render(); }
     };
     document.getElementById('applyChordsBtn').onclick = () => {
       const parsed = parseChordList(document.getElementById('manualChordsInput').value);
@@ -1148,7 +1470,141 @@
       if (!id) return;
       const songs = loadSongs().filter(s => s.id !== id);
       saveSongsList(songs);
-      refreshSavedSongsDropdown();
+      document.getElementById('improvAnalyzeBtn').onclick = () => {
+      const parsed = parseChordList(document.getElementById('improvChordsInput').value);
+      if (!parsed.length) return;
+      state.chords = parsed;
+      state.improvActiveIdx = 0;
+      state.improvModRoot = null;
+      document.getElementById('manualChordsInput').value = parsed.join(' ');
+      render();
+    };
+    document.getElementById('improvSuggestions').onclick = e => {
+      const btn = e.target.closest('button[data-sug-root]');
+      if (!btn) return;
+      state.improvModRoot = +btn.dataset.sugRoot;
+      state.improvModKey = btn.dataset.sugMode;
+      render();
+    };
+    document.getElementById('optShowBg').onchange = e => { state.showBgScale = e.target.checked; render(); };
+    document.getElementById('optShowTarget').onchange = e => { state.showTargetChord = e.target.checked; render(); };
+    document.getElementById('optPentatonic').onchange = e => { state.pentatonicOnly = e.target.checked; render(); };
+
+    document.getElementById('loopToggleBtn').onclick = () => {
+      if (state.loopRunning) { stopImprovLoop(); return; }
+      if (!state.chords.length) return;
+      const bpm = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput').value, 10) || 90));
+      const beats = parseInt(document.getElementById('beatsPerBar').value, 10) || 4;
+      state.loopRunning = true;
+      state.loopBeat = 0;
+      document.getElementById('loopToggleBtn').textContent = 'Durdur';
+      const step = () => {
+        const beatInBar = state.loopBeat % beats;
+        if (state.loopBeat > 0 && beatInBar === 0) {
+          state.improvActiveIdx = (state.improvActiveIdx + 1) % state.chords.length;
+          renderImprovView();
+        }
+        const dotsEl = document.getElementById('beatDots');
+        dotsEl.innerHTML = Array.from({length: beats}, (_, i) => `<i class="${i === beatInBar ? 'on' : ''}"></i>`).join('');
+        if (document.getElementById('optMetronome').checked) playClick(beatInBar === 0);
+        if (beatInBar === 0 && document.getElementById('optBassSound').checked) {
+          const ch = parseChord(state.chords[state.improvActiveIdx]);
+          if (ch) playBassRoot(ch.root);
+        }
+        state.loopBeat++;
+      };
+      step();
+      state.loopTimer = setInterval(step, Math.round(60000 / bpm));
+    };
+
+    function goertzelPower(samples, sampleRate, freq) {
+      const omega = (2 * Math.PI * freq) / sampleRate;
+      const coeff = 2 * Math.cos(omega);
+      let q0 = 0, q1 = 0, q2 = 0;
+      for (let i = 0; i < samples.length; i++) {
+        q0 = coeff * q1 - q2 + samples[i];
+        q2 = q1;
+        q1 = q0;
+      }
+      return q1 * q1 + q2 * q2 - q1 * q2 * coeff;
+    }
+
+    document.getElementById('analyzeAudioBtn').onclick = async () => {
+      const fileInput = document.getElementById('audioFileInput');
+      const statusEl = document.getElementById('audioStatus');
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        statusEl.className = 'status-msg err';
+        statusEl.textContent = 'Önce bir ses dosyası (.mp3, .wav, .m4a) seçin.';
+        return;
+      }
+      statusEl.className = 'status-msg';
+      statusEl.textContent = 'Ses analiz ediliyor...';
+      try {
+        const buf = await file.arrayBuffer();
+        const ctx = ensureAudioCtx();
+        const audio = await ctx.decodeAudioData(buf);
+        const sr = audio.sampleRate;
+        const ch0 = audio.getChannelData(0);
+        // Performans için ilk ~45 saniyeden 2048 örneklik pencerelerle örnekle
+        const maxSamples = Math.min(ch0.length, sr * 45);
+        const winSize = 2048;
+        const hop = Math.max(winSize, Math.floor(sr * 0.6));
+        const chroma = new Array(12).fill(0);
+        const bassEnergy = new Array(12).fill(0);
+        const segChords = [];
+        const slice = new Float32Array(winSize);
+
+        for (let pos = 0; pos + winSize <= maxSamples; pos += hop) {
+          for (let i = 0; i < winSize; i++) {
+            const hann = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (winSize - 1)));
+            slice[i] = ch0[pos + i] * hann;
+          }
+          const winChroma = new Array(12).fill(0);
+          for (let pc = 0; pc < 12; pc++) {
+            // Bas bölgesi (oktav 1-2: MIDI 24..47) + orta bölge (oktav 3-4: MIDI 48..71)
+            for (const oct of [2, 3, 4]) {
+              const midi = oct * 12 + pc;
+              const freq = 440 * Math.pow(2, (midi - 69) / 12);
+              const pwr = goertzelPower(slice, sr, freq);
+              winChroma[pc] += pwr;
+              chroma[pc] += pwr;
+              if (oct === 2) bassEnergy[pc] += pwr;
+            }
+          }
+          // Pencere için en iyi majör/minör üçlüyü bul
+          let bestName = null, bestScore = -1;
+          for (let r = 0; r < 12; r++) {
+            const maj = winChroma[r] + winChroma[(r+4)%12] + winChroma[(r+7)%12];
+            const min = winChroma[r] + winChroma[(r+3)%12] + winChroma[(r+7)%12];
+            if (maj > bestScore) { bestScore = maj; bestName = N[r].replace('♯','#'); }
+            if (min > bestScore) { bestScore = min; bestName = N[r].replace('♯','#') + 'm'; }
+          }
+          if (bestName && (!segChords.length || segChords[segChords.length - 1] !== bestName)) {
+            segChords.push(bestName);
+          }
+        }
+
+        // Tekrarlayan en baskın 4-6 akoru öne çıkar
+        const counts = {};
+        segChords.forEach(c => { counts[c] = (counts[c] || 0) + 1; });
+        const topChords = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
+        const topBass = bassEnergy.indexOf(Math.max(...bassEnergy));
+        if (!topChords.length) throw new Error('Akor çıkarılamadı');
+        state.chords = topChords;
+        state.improvActiveIdx = 0;
+        state.improvModRoot = null;
+        document.getElementById('manualChordsInput').value = topChords.join(' ');
+        statusEl.className = 'status-msg ok';
+        statusEl.textContent = `Tahmin: ${topChords.join(' ')} (Baskın bas: ${N[topBass]})`;
+        render();
+      } catch (err) {
+        statusEl.className = 'status-msg err';
+        statusEl.textContent = 'Ses dosyası çözülemedi veya analiz edilemedi.';
+      }
+    };
+
+    refreshSavedSongsDropdown();
     };
 
     document.getElementById('searchOnlineBtn').onclick = async () => {
@@ -1183,6 +1639,140 @@
       } catch (err) {
         statusEl.className = 'status-msg err';
         statusEl.textContent = 'Sunucuya ulaşılamadı. Yerel sunucuyu (python3 server.py) çalıştırın.';
+      }
+    };
+
+    document.getElementById('improvAnalyzeBtn').onclick = () => {
+      const parsed = parseChordList(document.getElementById('improvChordsInput').value);
+      if (!parsed.length) return;
+      state.chords = parsed;
+      state.improvActiveIdx = 0;
+      state.improvModRoot = null;
+      document.getElementById('manualChordsInput').value = parsed.join(' ');
+      render();
+    };
+    document.getElementById('improvSuggestions').onclick = e => {
+      const btn = e.target.closest('button[data-sug-root]');
+      if (!btn) return;
+      state.improvModRoot = +btn.dataset.sugRoot;
+      state.improvModKey = btn.dataset.sugMode;
+      render();
+    };
+    document.getElementById('optShowBg').onchange = e => { state.showBgScale = e.target.checked; render(); };
+    document.getElementById('optShowTarget').onchange = e => { state.showTargetChord = e.target.checked; render(); };
+    document.getElementById('optPentatonic').onchange = e => { state.pentatonicOnly = e.target.checked; render(); };
+
+    document.getElementById('loopToggleBtn').onclick = () => {
+      if (state.loopRunning) { stopImprovLoop(); return; }
+      if (!state.chords.length) return;
+      const bpm = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput').value, 10) || 90));
+      const beats = parseInt(document.getElementById('beatsPerBar').value, 10) || 4;
+      state.loopRunning = true;
+      state.loopBeat = 0;
+      document.getElementById('loopToggleBtn').textContent = 'Durdur';
+      const step = () => {
+        const beatInBar = state.loopBeat % beats;
+        if (state.loopBeat > 0 && beatInBar === 0) {
+          state.improvActiveIdx = (state.improvActiveIdx + 1) % state.chords.length;
+          renderImprovView();
+        }
+        const dotsEl = document.getElementById('beatDots');
+        dotsEl.innerHTML = Array.from({length: beats}, (_, i) => `<i class="${i === beatInBar ? 'on' : ''}"></i>`).join('');
+        if (document.getElementById('optMetronome').checked) playClick(beatInBar === 0);
+        if (beatInBar === 0 && document.getElementById('optBassSound').checked) {
+          const ch = parseChord(state.chords[state.improvActiveIdx]);
+          if (ch) playBassRoot(ch.root);
+        }
+        state.loopBeat++;
+      };
+      step();
+      state.loopTimer = setInterval(step, Math.round(60000 / bpm));
+    };
+
+    function goertzelPower(samples, sampleRate, freq) {
+      const omega = (2 * Math.PI * freq) / sampleRate;
+      const coeff = 2 * Math.cos(omega);
+      let q0 = 0, q1 = 0, q2 = 0;
+      for (let i = 0; i < samples.length; i++) {
+        q0 = coeff * q1 - q2 + samples[i];
+        q2 = q1;
+        q1 = q0;
+      }
+      return q1 * q1 + q2 * q2 - q1 * q2 * coeff;
+    }
+
+    document.getElementById('analyzeAudioBtn').onclick = async () => {
+      const fileInput = document.getElementById('audioFileInput');
+      const statusEl = document.getElementById('audioStatus');
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        statusEl.className = 'status-msg err';
+        statusEl.textContent = 'Önce bir ses dosyası (.mp3, .wav, .m4a) seçin.';
+        return;
+      }
+      statusEl.className = 'status-msg';
+      statusEl.textContent = 'Ses analiz ediliyor...';
+      try {
+        const buf = await file.arrayBuffer();
+        const ctx = ensureAudioCtx();
+        const audio = await ctx.decodeAudioData(buf);
+        const sr = audio.sampleRate;
+        const ch0 = audio.getChannelData(0);
+        // Performans için ilk ~45 saniyeden 2048 örneklik pencerelerle örnekle
+        const maxSamples = Math.min(ch0.length, sr * 45);
+        const winSize = 2048;
+        const hop = Math.max(winSize, Math.floor(sr * 0.6));
+        const chroma = new Array(12).fill(0);
+        const bassEnergy = new Array(12).fill(0);
+        const segChords = [];
+        const slice = new Float32Array(winSize);
+
+        for (let pos = 0; pos + winSize <= maxSamples; pos += hop) {
+          for (let i = 0; i < winSize; i++) {
+            const hann = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (winSize - 1)));
+            slice[i] = ch0[pos + i] * hann;
+          }
+          const winChroma = new Array(12).fill(0);
+          for (let pc = 0; pc < 12; pc++) {
+            // Bas bölgesi (oktav 1-2: MIDI 24..47) + orta bölge (oktav 3-4: MIDI 48..71)
+            for (const oct of [2, 3, 4]) {
+              const midi = oct * 12 + pc;
+              const freq = 440 * Math.pow(2, (midi - 69) / 12);
+              const pwr = goertzelPower(slice, sr, freq);
+              winChroma[pc] += pwr;
+              chroma[pc] += pwr;
+              if (oct === 2) bassEnergy[pc] += pwr;
+            }
+          }
+          // Pencere için en iyi majör/minör üçlüyü bul
+          let bestName = null, bestScore = -1;
+          for (let r = 0; r < 12; r++) {
+            const maj = winChroma[r] + winChroma[(r+4)%12] + winChroma[(r+7)%12];
+            const min = winChroma[r] + winChroma[(r+3)%12] + winChroma[(r+7)%12];
+            if (maj > bestScore) { bestScore = maj; bestName = N[r].replace('♯','#'); }
+            if (min > bestScore) { bestScore = min; bestName = N[r].replace('♯','#') + 'm'; }
+          }
+          if (bestName && (!segChords.length || segChords[segChords.length - 1] !== bestName)) {
+            segChords.push(bestName);
+          }
+        }
+
+        // Tekrarlayan en baskın 4-6 akoru öne çıkar
+        const counts = {};
+        segChords.forEach(c => { counts[c] = (counts[c] || 0) + 1; });
+        const topChords = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
+        const topBass = bassEnergy.indexOf(Math.max(...bassEnergy));
+        if (!topChords.length) throw new Error('Akor çıkarılamadı');
+        state.chords = topChords;
+        state.improvActiveIdx = 0;
+        state.improvModRoot = null;
+        document.getElementById('manualChordsInput').value = topChords.join(' ');
+        statusEl.className = 'status-msg ok';
+        statusEl.textContent = `Tahmin: ${topChords.join(' ')} (Baskın bas: ${N[topBass]})`;
+        render();
+      } catch (err) {
+        statusEl.className = 'status-msg err';
+        statusEl.textContent = 'Ses dosyası çözülemedi veya analiz edilemedi.';
       }
     };
 
