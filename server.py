@@ -157,6 +157,23 @@ def search_youtube_ids(query: str) -> list[str]:
     return ids[:5]
 
 
+def fetch_lyrics_lrclib(query: str) -> dict:
+    url = "https://lrclib.net/api/search?q=" + urllib.parse.quote_plus(query)
+    req = urllib.request.Request(url, headers={"User-Agent": "BasAkorYuruyusu/1.9"})
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        items = json.loads(resp.read().decode("utf-8", errors="replace"))
+    for item in items:
+        plain = (item.get("plainLyrics") or "").strip()
+        if not plain and item.get("syncedLyrics"):
+            plain = re.sub(r"\[\d{2}:\d{2}\.\d{2,3}\]\s*", "", item["syncedLyrics"]).strip()
+        if plain:
+            artist = (item.get("artistName") or "").strip()
+            track = (item.get("trackName") or "").strip()
+            title = f"{artist} - {track}".strip(" -") or query
+            return {"title": title, "lyrics": plain, "source": "lrclib.net"}
+    return {"error": "Söz bulunamadı."}
+
+
 class AppHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT_DIR), **kwargs)
@@ -190,6 +207,19 @@ class AppHandler(SimpleHTTPRequestHandler):
                 self._send_json(200, {"ids": ids, "query": q})
             except Exception as exc:
                 self._send_json(502, {"error": f"YouTube araması başarısız: {exc}"})
+            return
+        if parsed.path.endswith("/api/lyrics"):
+            params = urllib.parse.parse_qs(parsed.query)
+            q = (params.get("q") or [""])[0].strip()
+            if not q:
+                self._send_json(400, {"error": "Şarkı adı boş olamaz."})
+                return
+            try:
+                result = fetch_lyrics_lrclib(q)
+                status = 200 if "lyrics" in result else 404
+                self._send_json(status, result)
+            except Exception as exc:
+                self._send_json(502, {"error": f"Söz araması başarısız: {exc}"})
             return
         super().do_GET()
 

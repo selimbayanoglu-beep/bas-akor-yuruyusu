@@ -623,52 +623,66 @@
       font-size: 12px;
       font-weight: 700;
     }
-    .mini-player {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      width: 330px;
-      max-width: calc(100vw - 24px);
+    .studio-dock {
       background: var(--paper);
-      border: 1.5px solid var(--border);
+      border: 1px solid var(--border);
       border-radius: 16px;
-      box-shadow: 0 18px 42px rgba(25, 20, 35, 0.25);
+      box-shadow: var(--shadow);
       overflow: hidden;
-      z-index: 50;
     }
-    .mini-player-head {
+    .studio-dock-head {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
+      gap: 8px;
+      padding: 10px 16px;
       background: var(--ink);
       color: var(--paper);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
     }
-    .mini-player-head span {
+    .studio-dock-head span {
       flex: 1;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .mini-player-head button {
+    .studio-dock-head button {
       border: 1px solid rgba(255,255,255,0.28);
       border-radius: 8px;
       background: rgba(255,255,255,0.12);
       color: #fff;
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 4px 10px;
       cursor: pointer;
     }
-    .mini-player-head button:hover { background: rgba(255,255,255,0.24); }
-    .mini-player iframe {
+    .studio-dock-head button:hover { background: rgba(255,255,255,0.24); }
+    .studio-dock-body {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 0;
+    }
+    .studio-dock-body iframe {
       display: block;
       width: 100%;
-      height: 186px;
+      height: 210px;
       border: 0;
       background: #111;
+    }
+    .studio-dock-lyrics {
+      padding: 14px 16px;
+      max-height: 210px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      border-left: 1px solid var(--border);
+      background: var(--cream);
+    }
+    @media (max-width: 860px) {
+      .studio-dock-body { grid-template-columns: 1fr; }
+      .studio-dock-lyrics { border-left: 0; border-top: 1px solid var(--border); }
     }
     .hidden { display: none !important; }
 
@@ -683,7 +697,7 @@
   <header>
     <h1>Bas Akor Yürüyüşü</h1>
     <span class="tuning-badge" id="tuningBadge" title="Bas gitar standart akordu">Akort: E · A · D · G</span>
-    <span class="version-badge" id="appVersion">v1.8</span>
+    <span class="version-badge" id="appVersion">v1.9</span>
     <div class="header-controls">
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
@@ -834,21 +848,24 @@
 
       <div class="lyrics-box hidden" id="lyricsPreview"></div>
 
+      <div class="studio-dock hidden" id="studioDock">
+        <div class="studio-dock-head">
+          <span id="miniPlayerTitle">Müzik & Söz Penceresi</span>
+          <button id="miniPlayerNext" title="Sonraki YouTube videosu">Sonraki Video</button>
+          <button id="miniPlayerClose" title="Kapat">✕</button>
+        </div>
+        <div class="studio-dock-body">
+          <iframe id="miniPlayerFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          <div class="studio-dock-lyrics" id="studioLyrics">Sözler yükleniyor...</div>
+        </div>
+      </div>
+
       <div class="legend-box" id="legendBox">
         <h3 id="legendTitle">Klavye Rehberi (Lejant)</h3>
         <div class="legend-grid" id="legendGrid"></div>
       </div>
     </section>
   </main>
-
-  <div class="mini-player hidden" id="miniPlayer">
-    <div class="mini-player-head">
-      <span id="miniPlayerTitle">Müzik Çalar</span>
-      <button id="miniPlayerNext" title="Sonraki video">Sonraki</button>
-      <button id="miniPlayerClose" title="Kapat">✕</button>
-    </div>
-    <iframe id="miniPlayerFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-  </div>
 
   <script>
     const N = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1751,16 +1768,40 @@
       const vid = ytQueue.ids[ytQueue.idx];
       document.getElementById('miniPlayerFrame').src = `https://www.youtube.com/embed/${vid}?autoplay=1`;
     }
+    async function loadStudioLyrics(q) {
+      const lyrEl = document.getElementById('studioLyrics');
+      if (state.lyrics && state.lyrics.trim()) {
+        lyrEl.textContent = state.lyrics;
+        return;
+      }
+      lyrEl.textContent = 'Sözler aranıyor...';
+      try {
+        const basePath = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+        const res = await fetch(basePath + 'api/lyrics?q=' + encodeURIComponent(q));
+        const data = await res.json();
+        if (res.ok && data.lyrics) {
+          state.lyrics = data.lyrics;
+          document.getElementById('rawLyricsInput').value = data.lyrics;
+          lyrEl.textContent = data.lyrics;
+        } else {
+          lyrEl.textContent = 'Bu parça için otomatik söz bulunamadı. "Söz Ara" ile arayıp sol kutuya yapıştırabilirsiniz.';
+        }
+      } catch {
+        lyrEl.textContent = 'Söz servisine ulaşılamadı.';
+      }
+    }
+
     async function playInMiniPlayer() {
       const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
       if (!q) {
         alert('Önce bir şarkı adı yazın veya kayıtlı şarkı seçin.');
         return;
       }
-      const box = document.getElementById('miniPlayer');
+      const box = document.getElementById('studioDock');
       const titleEl = document.getElementById('miniPlayerTitle');
       box.classList.remove('hidden');
       titleEl.textContent = `${q} (aranıyor...)`;
+      loadStudioLyrics(q);
       try {
         const basePath = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
         const res = await fetch(basePath + 'api/yt?q=' + encodeURIComponent(q));
@@ -1786,16 +1827,19 @@
       setMiniPlayerVideo(next);
     };
     document.getElementById('miniPlayerClose').onclick = () => {
-      document.getElementById('miniPlayer').classList.add('hidden');
+      document.getElementById('studioDock').classList.add('hidden');
       document.getElementById('miniPlayerFrame').src = '';
     };
 
     document.getElementById('ytMusicBtn').onclick = openInYouTubeMusic;
     document.getElementById('ytMusicImprovBtn').onclick = openInYouTubeMusic;
-    document.getElementById('findLyricsWebBtn').onclick = () => {
+    document.getElementById('findLyricsWebBtn').onclick = async () => {
       const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
       if (!q) { alert('Önce yukarıya bir şarkı adı yazın.'); return; }
-      window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' şarkı sözleri'), '_blank', 'noopener');
+      const box = document.getElementById('studioDock');
+      box.classList.remove('hidden');
+      document.getElementById('miniPlayerTitle').textContent = `${q} · Sözler`;
+      await loadStudioLyrics(q);
     };
     document.getElementById('findChordsWebBtn').onclick = async () => {
       const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
@@ -2002,16 +2046,40 @@
       const vid = ytQueue.ids[ytQueue.idx];
       document.getElementById('miniPlayerFrame').src = `https://www.youtube.com/embed/${vid}?autoplay=1`;
     }
+    async function loadStudioLyrics(q) {
+      const lyrEl = document.getElementById('studioLyrics');
+      if (state.lyrics && state.lyrics.trim()) {
+        lyrEl.textContent = state.lyrics;
+        return;
+      }
+      lyrEl.textContent = 'Sözler aranıyor...';
+      try {
+        const basePath = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+        const res = await fetch(basePath + 'api/lyrics?q=' + encodeURIComponent(q));
+        const data = await res.json();
+        if (res.ok && data.lyrics) {
+          state.lyrics = data.lyrics;
+          document.getElementById('rawLyricsInput').value = data.lyrics;
+          lyrEl.textContent = data.lyrics;
+        } else {
+          lyrEl.textContent = 'Bu parça için otomatik söz bulunamadı. "Söz Ara" ile arayıp sol kutuya yapıştırabilirsiniz.';
+        }
+      } catch {
+        lyrEl.textContent = 'Söz servisine ulaşılamadı.';
+      }
+    }
+
     async function playInMiniPlayer() {
       const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
       if (!q) {
         alert('Önce bir şarkı adı yazın veya kayıtlı şarkı seçin.');
         return;
       }
-      const box = document.getElementById('miniPlayer');
+      const box = document.getElementById('studioDock');
       const titleEl = document.getElementById('miniPlayerTitle');
       box.classList.remove('hidden');
       titleEl.textContent = `${q} (aranıyor...)`;
+      loadStudioLyrics(q);
       try {
         const basePath = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
         const res = await fetch(basePath + 'api/yt?q=' + encodeURIComponent(q));
@@ -2037,16 +2105,19 @@
       setMiniPlayerVideo(next);
     };
     document.getElementById('miniPlayerClose').onclick = () => {
-      document.getElementById('miniPlayer').classList.add('hidden');
+      document.getElementById('studioDock').classList.add('hidden');
       document.getElementById('miniPlayerFrame').src = '';
     };
 
     document.getElementById('ytMusicBtn').onclick = openInYouTubeMusic;
     document.getElementById('ytMusicImprovBtn').onclick = openInYouTubeMusic;
-    document.getElementById('findLyricsWebBtn').onclick = () => {
+    document.getElementById('findLyricsWebBtn').onclick = async () => {
       const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
       if (!q) { alert('Önce yukarıya bir şarkı adı yazın.'); return; }
-      window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' şarkı sözleri'), '_blank', 'noopener');
+      const box = document.getElementById('studioDock');
+      box.classList.remove('hidden');
+      document.getElementById('miniPlayerTitle').textContent = `${q} · Sözler`;
+      await loadStudioLyrics(q);
     };
     document.getElementById('findChordsWebBtn').onclick = async () => {
       const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
