@@ -635,13 +635,17 @@
 <body>
   <header>
     <h1>Bas Akor Yürüyüşü</h1>
-    <span class="tuning-badge" title="4 telli bas gitar standart akordu">Akort: E · A · D · G</span>
-    <span class="version-badge" id="appVersion">v1.1</span>
+    <span class="tuning-badge" id="tuningBadge" title="Bas gitar standart akordu">Akort: E · A · D · G</span>
+    <span class="version-badge" id="appVersion">v1.2</span>
     <div class="header-controls">
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
         <button data-tab="modes">Modlar / Gamlar</button>
         <button data-tab="improv">Doğaçlama</button>
+      </div>
+      <div class="seg" id="stringTabs">
+        <button data-strings="4" class="active">4 Tel</button>
+        <button data-strings="5">5 Tel</button>
       </div>
       <div class="seg" id="fretTabs">
         <button data-frets="12">12 Perde</button>
@@ -834,7 +838,9 @@
         offsets: [0, 2, 3, 5, 7, 8, 10]
       }
     ];
-    const STRINGS = [['G',7,1.5],['D',2,2.2],['A',9,3],['E',4,3.8]];
+    const STRINGS_4 = [['G',7,1.5],['D',2,2.2],['A',9,3],['E',4,3.8]];
+    const STRINGS_5 = [...STRINGS_4, ['B',11,4.6]];
+    const getStrings = () => state.stringCount === 5 ? STRINGS_5 : STRINGS_4;
     const FRET_MARKERS = new Set([3,5,7,9,12,15,17,19,21,24]);
     const STORAGE_KEY = 'bas_akor_yuruyusu_songs_v1';
     const DEFAULT_SONGS = [
@@ -844,6 +850,7 @@
 
     let state = {
       tab: 'chords',
+      stringCount: 4,
       fretCount: 24,
       chords: ['Em', 'D', 'C', 'Am'],
       songTitle: '',
@@ -1074,7 +1081,7 @@
 
       const cols = state.fretCount + 1;
       renderFretboardFrame(cols);
-      document.getElementById('board').innerHTML = STRINGS.map(([sName, openNote, thick]) => {
+      document.getElementById('board').innerHTML = getStrings().map(([sName, openNote, thick]) => {
         const frets = Array.from({length: cols}, (_, f) => {
           const pitch = (openNote + f) % 12;
           const matching = activeList.filter(c => c.notes.includes(pitch));
@@ -1114,7 +1121,7 @@
 
       const cols = state.fretCount + 1;
       renderFretboardFrame(cols);
-      document.getElementById('board').innerHTML = STRINGS.map(([sName, openNote, thick]) => {
+      document.getElementById('board').innerHTML = getStrings().map(([sName, openNote, thick]) => {
         const frets = Array.from({length: cols}, (_, f) => {
           const pitch = (openNote + f) % 12;
           if (!scale.includes(pitch)) {
@@ -1359,7 +1366,7 @@
 
       const cols = state.fretCount + 1;
       renderFretboardFrame(cols);
-      document.getElementById('board').innerHTML = STRINGS.map(([sName, openNote, thick]) => {
+      document.getElementById('board').innerHTML = getStrings().map(([sName, openNote, thick]) => {
         const frets = Array.from({length: cols}, (_, f) => {
           const pitch = (openNote + f) % 12;
           const inChord = state.showTargetChord && curChord.notes.includes(pitch);
@@ -1425,7 +1432,9 @@
       document.getElementById('asideChords').classList.toggle('hidden', !isChords);
       document.getElementById('asideModes').classList.toggle('hidden', !isModes);
       document.getElementById('asideImprov').classList.toggle('hidden', !isImprov);
+      document.getElementById('tuningBadge').textContent = state.stringCount === 5 ? 'Akort: B · E · A · D · G' : 'Akort: E · A · D · G';
       document.querySelectorAll('#viewTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+      document.querySelectorAll('#stringTabs button').forEach(b => b.classList.toggle('active', +b.dataset.strings === state.stringCount));
       document.querySelectorAll('#fretTabs button').forEach(b => b.classList.toggle('active', +b.dataset.frets === state.fretCount));
       renderLegend(isChords);
       if (isChords) renderChordsView();
@@ -1438,6 +1447,12 @@
       const b = e.target.closest('button');
       if (!b) return;
       state.tab = b.dataset.tab;
+      render();
+    };
+    document.getElementById('stringTabs').onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      state.stringCount = +b.dataset.strings;
       render();
     };
     document.getElementById('fretTabs').onclick = e => {
