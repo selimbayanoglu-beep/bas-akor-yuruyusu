@@ -83,19 +83,22 @@ def search_repertuarim_urls(query: str) -> list[str]:
             page = fetch_url(f"https://www.repertuarim.com/ara/{s_slug}/", timeout=8)
         except Exception:
             continue
-        links = re.findall(r'href=["\'](https://www\.repertuarim\.com/akor/[^"\']+)["\']', page)
+        # Yalnızca gerçek arama sonuçları bloğunu al (yan menüdeki popüler şarkıları hariç tut)
+        blk = re.search(r'(?is)<div class="list-list[^"]*">(.*?)</ul>', page)
+        if not blk:
+            continue
+        links = re.findall(r'href=["\'](https://www\.repertuarim\.com/akor/[^"\']+)["\']', blk.group(1))
         for ln in links:
             if ln not in seen:
                 seen.add(ln)
                 candidates.append(ln)
 
-    # Sorgu kelimeleriyle en çok eşleşen akor sayfalarını öne al (kelime eşleşmeyen yan menüyü ele)
+    # Sorgu kelimeleriyle en çok eşleşenleri öne al
     scored: list[tuple[int, str]] = []
     for ln in candidates:
         low = ln.lower()
         score = sum(1 for w in words if w in low)
-        if score > 0:
-            scored.append((score, ln))
+        scored.append((score, ln))
     scored.sort(key=lambda x: x[0], reverse=True)
     return [ln for _, ln in scored[:6]]
 
