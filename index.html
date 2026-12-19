@@ -1372,6 +1372,40 @@
       }).join('');
     }
 
+    function syncModesFromSuggestion(sug) {
+      if (!sug) return;
+      if (sug.modeKey === 'aeolian') {
+        state.modeGroup = 'minor';
+        state.root = sug.root;
+        state.mode = 'aeolian';
+        return;
+      }
+      const majGrp = MODE_GROUPS[0];
+      const idx = majGrp.order.indexOf(sug.modeKey);
+      if (idx >= 0) {
+        state.modeGroup = 'major';
+        state.root = (sug.root - majGrp.offsets[idx] + 12) % 12;
+        state.mode = sug.modeKey;
+      }
+    }
+
+    function syncChordsAcrossModules(newChords) {
+      state.chords = [...newChords];
+      state.selectedChord = 'ALL';
+      state.improvActiveIdx = 0;
+      const sugs = analyzeChordsForModes(newChords);
+      if (sugs.length) {
+        state.improvModRoot = sugs[0].root;
+        state.improvModKey = sugs[0].modeKey;
+        syncModesFromSuggestion(sugs[0]);
+      } else {
+        state.improvModRoot = null;
+        state.improvModKey = null;
+      }
+      document.getElementById('manualChordsInput').value = newChords.join(' ');
+      document.getElementById('improvChordsInput').value = newChords.join(' ');
+    }
+
     function render() {
       const isChords = state.tab === 'chords';
       const isModes = state.tab === 'modes';
@@ -1403,15 +1437,26 @@
     };
     document.getElementById('chordBar').onclick = e => {
       const cb = e.target.closest('button[data-chord]');
-      if (cb) { state.selectedChord = cb.dataset.chord; render(); return; }
+      if (cb) {
+        state.selectedChord = cb.dataset.chord;
+        if (cb.dataset.chord !== 'ALL') {
+          const idx = state.chords.indexOf(cb.dataset.chord);
+          if (idx >= 0) state.improvActiveIdx = idx;
+        }
+        render();
+        return;
+      }
       const ib = e.target.closest('button[data-improv-idx]');
-      if (ib) { state.improvActiveIdx = +ib.dataset.improvIdx; render(); }
+      if (ib) {
+        state.improvActiveIdx = +ib.dataset.improvIdx;
+        if (state.chords[state.improvActiveIdx]) state.selectedChord = state.chords[state.improvActiveIdx];
+        render();
+      }
     };
     document.getElementById('applyChordsBtn').onclick = () => {
       const parsed = parseChordList(document.getElementById('manualChordsInput').value);
       if (!parsed.length) return;
-      state.chords = parsed;
-      state.selectedChord = 'ALL';
+      syncChordsAcrossModules(parsed);
       render();
     };
     document.getElementById('extractBtn').onclick = () => {
@@ -1422,10 +1467,8 @@
         document.getElementById('searchStatus').textContent = 'Metin içinde geçerli akor bulunamadı.';
         return;
       }
-      state.chords = found;
       state.lyrics = raw;
-      state.selectedChord = 'ALL';
-      document.getElementById('manualChordsInput').value = found.join(' ');
+      syncChordsAcrossModules(found);
       render();
     };
     document.getElementById('asideModes').onclick = e => {
@@ -1456,12 +1499,10 @@
       if (!id) return;
       const song = loadSongs().find(s => s.id === id);
       if (!song) return;
-      state.chords = [...song.chords];
       state.lyrics = song.lyrics || '';
-      state.selectedChord = 'ALL';
-      document.getElementById('manualChordsInput').value = song.chords.join(' ');
       document.getElementById('rawLyricsInput').value = song.lyrics || '';
       document.getElementById('songTitleInput').value = song.title;
+      syncChordsAcrossModules(song.chords);
       render();
     };
     document.getElementById('deleteSongBtn').onclick = () => {
@@ -1473,10 +1514,7 @@
       document.getElementById('improvAnalyzeBtn').onclick = () => {
       const parsed = parseChordList(document.getElementById('improvChordsInput').value);
       if (!parsed.length) return;
-      state.chords = parsed;
-      state.improvActiveIdx = 0;
-      state.improvModRoot = null;
-      document.getElementById('manualChordsInput').value = parsed.join(' ');
+      syncChordsAcrossModules(parsed);
       render();
     };
     document.getElementById('improvSuggestions').onclick = e => {
@@ -1484,6 +1522,7 @@
       if (!btn) return;
       state.improvModRoot = +btn.dataset.sugRoot;
       state.improvModKey = btn.dataset.sugMode;
+      syncModesFromSuggestion({ root: state.improvModRoot, modeKey: state.improvModKey });
       render();
     };
     document.getElementById('optShowBg').onchange = e => { state.showBgScale = e.target.checked; render(); };
@@ -1591,10 +1630,7 @@
         const topChords = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
         const topBass = bassEnergy.indexOf(Math.max(...bassEnergy));
         if (!topChords.length) throw new Error('Akor çıkarılamadı');
-        state.chords = topChords;
-        state.improvActiveIdx = 0;
-        state.improvModRoot = null;
-        document.getElementById('manualChordsInput').value = topChords.join(' ');
+        syncChordsAcrossModules(topChords);
         statusEl.className = 'status-msg ok';
         statusEl.textContent = `Tahmin: ${topChords.join(' ')} (Baskın bas: ${N[topBass]})`;
         render();
@@ -1627,12 +1663,10 @@
           statusEl.textContent = data.error || 'Akor bulunamadı; metni yapıştırıp ayıklamayı deneyebilirsiniz.';
           return;
         }
-        state.chords = data.chords;
         state.lyrics = data.lyrics || '';
-        state.selectedChord = 'ALL';
-        document.getElementById('manualChordsInput').value = data.chords.join(' ');
         document.getElementById('rawLyricsInput').value = data.lyrics || '';
         document.getElementById('songTitleInput').value = data.title || q;
+        syncChordsAcrossModules(data.chords);
         statusEl.className = 'status-msg ok';
         statusEl.textContent = `${data.chords.length} akor bulundu (${data.source || 'web'}).`;
         render();
@@ -1645,10 +1679,7 @@
     document.getElementById('improvAnalyzeBtn').onclick = () => {
       const parsed = parseChordList(document.getElementById('improvChordsInput').value);
       if (!parsed.length) return;
-      state.chords = parsed;
-      state.improvActiveIdx = 0;
-      state.improvModRoot = null;
-      document.getElementById('manualChordsInput').value = parsed.join(' ');
+      syncChordsAcrossModules(parsed);
       render();
     };
     document.getElementById('improvSuggestions').onclick = e => {
@@ -1656,6 +1687,7 @@
       if (!btn) return;
       state.improvModRoot = +btn.dataset.sugRoot;
       state.improvModKey = btn.dataset.sugMode;
+      syncModesFromSuggestion({ root: state.improvModRoot, modeKey: state.improvModKey });
       render();
     };
     document.getElementById('optShowBg').onchange = e => { state.showBgScale = e.target.checked; render(); };
@@ -1763,10 +1795,7 @@
         const topChords = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
         const topBass = bassEnergy.indexOf(Math.max(...bassEnergy));
         if (!topChords.length) throw new Error('Akor çıkarılamadı');
-        state.chords = topChords;
-        state.improvActiveIdx = 0;
-        state.improvModRoot = null;
-        document.getElementById('manualChordsInput').value = topChords.join(' ');
+        syncChordsAcrossModules(topChords);
         statusEl.className = 'status-msg ok';
         statusEl.textContent = `Tahmin: ${topChords.join(' ')} (Baskın bas: ${N[topBass]})`;
         render();
