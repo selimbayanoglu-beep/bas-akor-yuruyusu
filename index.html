@@ -683,7 +683,7 @@
   <header>
     <h1>Bas Akor Yürüyüşü</h1>
     <span class="tuning-badge" id="tuningBadge" title="Bas gitar standart akordu">Akort: E · A · D · G</span>
-    <span class="version-badge" id="appVersion">v1.7</span>
+    <span class="version-badge" id="appVersion">v1.8</span>
     <div class="header-controls">
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
@@ -722,15 +722,19 @@
         <div class="row-flex" style="margin-top:8px;">
           <button class="btn" id="ytEmbedBtn" style="flex:1;">İçeride Çal</button>
           <button class="btn" id="ytMusicBtn" style="flex:1;" title="YouTube Music'te aç">YT Music</button>
+          <button class="btn" id="findLyricsWebBtn" style="flex:1;" title="Şarkı sözlerini internette ara">Söz Ara</button>
         </div>
-        <div class="status-msg" id="searchStatus">Şarkı adı yazıp Bul'a basın (yerel sunucu açıksa internetten çeker).</div>
+        <div class="status-msg" id="searchStatus">Şarkı adı yazıp Bul'a basın; akorları ve sözleri otomatik getirir.</div>
       </div>
 
       <div class="panel-section">
-        <h2>2 · Akorları Elle Gir</h2>
+        <h2>2 · Akorları Elle Gir / Netten Bul</h2>
         <div class="row-flex">
           <input type="text" id="manualChordsInput" placeholder="Ör: Em D C Am" value="Em D C Am">
           <button class="btn primary" id="applyChordsBtn">Uygula</button>
+        </div>
+        <div class="row-flex" style="margin-top:8px;">
+          <button class="btn" id="findChordsWebBtn" style="flex:1;">Akorları İnternetten Bul</button>
         </div>
       </div>
 
@@ -1788,6 +1792,36 @@
 
     document.getElementById('ytMusicBtn').onclick = openInYouTubeMusic;
     document.getElementById('ytMusicImprovBtn').onclick = openInYouTubeMusic;
+    document.getElementById('findLyricsWebBtn').onclick = () => {
+      const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
+      if (!q) { alert('Önce yukarıya bir şarkı adı yazın.'); return; }
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' şarkı sözleri'), '_blank', 'noopener');
+    };
+    document.getElementById('findChordsWebBtn').onclick = async () => {
+      const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
+      if (!q) { alert('Önce "1 · İnternetten Şarkı Bul" kutusuna bir şarkı adı yazın.'); return; }
+      const statusEl = document.getElementById('searchStatus');
+      if (location.protocol !== 'file:') {
+        statusEl.className = 'status-msg';
+        statusEl.textContent = 'Akorlar internetten aranıyor...';
+        try {
+          const basePath = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+          const res = await fetch(basePath + 'api/search?q=' + encodeURIComponent(q));
+          const data = await res.json();
+          if (res.ok && data.chords && data.chords.length) {
+            state.lyrics = data.lyrics || '';
+            document.getElementById('rawLyricsInput').value = data.lyrics || '';
+            document.getElementById('songTitleInput').value = data.title || q;
+            syncChordsAcrossModules(data.chords, data.title || q);
+            statusEl.className = 'status-msg ok';
+            statusEl.textContent = `${data.chords.length} akor bulundu (${data.source || 'web'}).`;
+            render();
+            return;
+          }
+        } catch {}
+      }
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' akor'), '_blank', 'noopener');
+    };
 
     refreshSavedSongsDropdown();
     };
@@ -2009,6 +2043,36 @@
 
     document.getElementById('ytMusicBtn').onclick = openInYouTubeMusic;
     document.getElementById('ytMusicImprovBtn').onclick = openInYouTubeMusic;
+    document.getElementById('findLyricsWebBtn').onclick = () => {
+      const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
+      if (!q) { alert('Önce yukarıya bir şarkı adı yazın.'); return; }
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' şarkı sözleri'), '_blank', 'noopener');
+    };
+    document.getElementById('findChordsWebBtn').onclick = async () => {
+      const q = document.getElementById('songQueryInput').value.trim() || state.songTitle || '';
+      if (!q) { alert('Önce "1 · İnternetten Şarkı Bul" kutusuna bir şarkı adı yazın.'); return; }
+      const statusEl = document.getElementById('searchStatus');
+      if (location.protocol !== 'file:') {
+        statusEl.className = 'status-msg';
+        statusEl.textContent = 'Akorlar internetten aranıyor...';
+        try {
+          const basePath = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+          const res = await fetch(basePath + 'api/search?q=' + encodeURIComponent(q));
+          const data = await res.json();
+          if (res.ok && data.chords && data.chords.length) {
+            state.lyrics = data.lyrics || '';
+            document.getElementById('rawLyricsInput').value = data.lyrics || '';
+            document.getElementById('songTitleInput').value = data.title || q;
+            syncChordsAcrossModules(data.chords, data.title || q);
+            statusEl.className = 'status-msg ok';
+            statusEl.textContent = `${data.chords.length} akor bulundu (${data.source || 'web'}).`;
+            render();
+            return;
+          }
+        } catch {}
+      }
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' akor'), '_blank', 'noopener');
+    };
 
     refreshSavedSongsDropdown();
     render();
