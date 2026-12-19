@@ -636,7 +636,7 @@
   <header>
     <h1>Bas Akor Yürüyüşü</h1>
     <span class="tuning-badge" id="tuningBadge" title="Bas gitar standart akordu">Akort: E · A · D · G</span>
-    <span class="version-badge" id="appVersion">v1.2</span>
+    <span class="version-badge" id="appVersion">v1.3</span>
     <div class="header-controls">
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
@@ -646,6 +646,7 @@
       <div class="seg" id="stringTabs">
         <button data-strings="4" class="active">4 Tel</button>
         <button data-strings="5">5 Tel</button>
+        <button data-strings="6">6 Tel</button>
       </div>
       <div class="seg" id="fretTabs">
         <button data-frets="12">12 Perde</button>
@@ -840,7 +841,8 @@
     ];
     const STRINGS_4 = [['G',7,1.5],['D',2,2.2],['A',9,3],['E',4,3.8]];
     const STRINGS_5 = [...STRINGS_4, ['B',11,4.6]];
-    const getStrings = () => state.stringCount === 5 ? STRINGS_5 : STRINGS_4;
+    const STRINGS_6 = [['C',0,1.1], ...STRINGS_5];
+    const getStrings = () => state.stringCount === 6 ? STRINGS_6 : (state.stringCount === 5 ? STRINGS_5 : STRINGS_4);
     const FRET_MARKERS = new Set([3,5,7,9,12,15,17,19,21,24]);
     const STORAGE_KEY = 'bas_akor_yuruyusu_songs_v1';
     const DEFAULT_SONGS = [
@@ -1432,7 +1434,8 @@
       document.getElementById('asideChords').classList.toggle('hidden', !isChords);
       document.getElementById('asideModes').classList.toggle('hidden', !isModes);
       document.getElementById('asideImprov').classList.toggle('hidden', !isImprov);
-      document.getElementById('tuningBadge').textContent = state.stringCount === 5 ? 'Akort: B · E · A · D · G' : 'Akort: E · A · D · G';
+      const tunings = { 4: 'Akort: E · A · D · G', 5: 'Akort: B · E · A · D · G', 6: 'Akort: B · E · A · D · G · C' };
+      document.getElementById('tuningBadge').textContent = tunings[state.stringCount] || tunings[4];
       document.querySelectorAll('#viewTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
       document.querySelectorAll('#stringTabs button').forEach(b => b.classList.toggle('active', +b.dataset.strings === state.stringCount));
       document.querySelectorAll('#fretTabs button').forEach(b => b.classList.toggle('active', +b.dataset.frets === state.fretCount));
