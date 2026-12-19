@@ -635,8 +635,8 @@
 <body>
   <header>
     <h1>Bas Akor Yürüyüşü</h1>
-    <span class="tuning-badge">E · A · D · G</span>
-    <span class="version-badge" id="appVersion">v1.0</span>
+    <span class="tuning-badge" title="4 telli bas gitar standart akordu">Akort: E · A · D · G</span>
+    <span class="version-badge" id="appVersion">v1.1</span>
     <div class="header-controls">
       <div class="seg" id="viewTabs" role="tablist">
         <button data-tab="chords" class="active">Akor Yürüyüşü</button>
@@ -846,6 +846,7 @@
       tab: 'chords',
       fretCount: 24,
       chords: ['Em', 'D', 'C', 'Am'],
+      songTitle: '',
       selectedChord: 'ALL',
       lyrics: '',
       root: 0,
@@ -1046,7 +1047,7 @@
           ).join('');
 
         if (state.selectedChord === 'ALL') {
-          boardTitle.textContent = 'Tüm Şarkı Akorları';
+          boardTitle.textContent = (state.songTitle ? `${state.songTitle} · ` : '') + 'Tüm Şarkı Akorları';
           chordDetail.innerHTML = parsedChords.map(c =>
             `<span><strong style="border-bottom:3px solid ${c.color};">${c.name}</strong>: ${c.notes.map(n => N[n]).join(' · ')}</span>`
           ).join('');
@@ -1340,7 +1341,7 @@
         ? getPentatonicScale(activeMode.root, activeMode.modeKey)
         : activeMode.scale;
 
-      boardTitle.textContent = `Doğaçlama: ${activeMode.name}${state.pentatonicOnly ? ' (Pentatonik)' : ''}`;
+      boardTitle.textContent = `${state.songTitle ? state.songTitle + ' · ' : ''}Doğaçlama: ${activeMode.name}${state.pentatonicOnly ? ' (Pentatonik)' : ''}`;
       chordBar.innerHTML = parsedChords.map((c, idx) =>
         `<button class="chord-btn ${idx === state.improvActiveIdx ? 'active' : ''}" data-improv-idx="${idx}">` +
         `<i class="chord-swatch" style="background:${c.color}"></i>${c.name}</button>`
@@ -1398,7 +1399,8 @@
       }
     }
 
-    function syncChordsAcrossModules(newChords) {
+    function syncChordsAcrossModules(newChords, title) {
+      if (typeof title === 'string') state.songTitle = title;
       state.chords = [...newChords];
       state.selectedChord = 'ALL';
       state.improvActiveIdx = 0;
@@ -1465,7 +1467,7 @@
     document.getElementById('applyChordsBtn').onclick = () => {
       const parsed = parseChordList(document.getElementById('manualChordsInput').value);
       if (!parsed.length) return;
-      syncChordsAcrossModules(parsed);
+      syncChordsAcrossModules(parsed, '');
       render();
     };
     document.getElementById('extractBtn').onclick = () => {
@@ -1511,7 +1513,7 @@
       state.lyrics = song.lyrics || '';
       document.getElementById('rawLyricsInput').value = song.lyrics || '';
       document.getElementById('songTitleInput').value = song.title;
-      syncChordsAcrossModules(song.chords);
+      syncChordsAcrossModules(song.chords, song.title);
       render();
     };
     document.getElementById('deleteSongBtn').onclick = () => {
@@ -1675,7 +1677,7 @@
         state.lyrics = data.lyrics || '';
         document.getElementById('rawLyricsInput').value = data.lyrics || '';
         document.getElementById('songTitleInput').value = data.title || q;
-        syncChordsAcrossModules(data.chords);
+        syncChordsAcrossModules(data.chords, data.title || q);
         statusEl.className = 'status-msg ok';
         statusEl.textContent = `${data.chords.length} akor bulundu (${data.source || 'web'}).`;
         render();
