@@ -57,27 +57,71 @@ def extract_chords_from_text(text: str) -> list[str]:
     return found
 
 
+TR_MAP = str.maketrans("ıİçÇüÜöÖğĞşŞ", "iiccuuooggss")
+
+
+def to_slug(text: str) -> str:
+    s = text.translate(TR_MAP).lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s
+
+
+def search_repertuarim_urls(query: str) -> list[str]:
+    slug = to_slug(query)
+    if not slug:
+        return []
+    words = [w for w in slug.split("-") if len(w) >= 2]
+    candidates: list[str] = []
+    search_slugs = [slug]
+    # Eğer "sanatci - sarki" gibiyse sadece son kelimelerle de dene
+    if len(words) >= 3:
+        search_slugs.append("-".join(words[1:]))
+
+    seen: set[str] = set()
+    for s_slug in search_slugs:
+        try:
+            page = fetch_url(f"https://www.repertuarim.com/ara/{s_slug}/", timeout=8)
+        except Exception:
+            continue
+        links = re.findall(r'href=["\'](https://www\.repertuarim\.com/akor/[^"\']+)["\']', page)
+        for ln in links:
+            if ln not in seen:
+                seen.add(ln)
+                candidates.append(ln)
+
+    # Sorgu kelimeleriyle en çok eşleşen akor sayfalarını öne al (kelime eşleşmeyen yan menüyü ele)
+    scored: list[tuple[int, str]] = []
+    for ln in candidates:
+        low = ln.lower()
+        score = sum(1 for w in words if w in low)
+        if score > 0:
+            scored.append((score, ln))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [ln for _, ln in scored[:6]]
+
+
 def search_duckduckgo_urls(query: str) -> list[str]:
-    search_q = f"{query} akor"
-    url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote_plus(search_q)
-    page = fetch_url(url, timeout=8)
-    raw_links = re.findall(r'uddg=([^"&]+)', page)
-    urls: list[str] = []
-    for link in raw_links:
-        decoded = urllib.parse.unquote(link)
-        if decoded.startswith("http") and "duckduckgo.com" not in decoded:
-            urls.append(decoded)
-    return urls[:6]
+    try:
+        search_q = f"{query} akor"
+        url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote_plus(search_q)
+        page = fetch_url(url, timeout=8)
+        raw_links = re.findall(r'uddg=([^"&]+)', page)
+        urls: list[str] = []
+        for link in raw_links:
+            decoded = urllib.parse.unquote(link)
+            if decoded.startswith("http") and "duckduckgo.com" not in decoded:
+                urls.append(decoded)
+        return urls[:6]
+    except Exception:
+        return []
 
 
 def find_song_chords(query: str) -> dict:
-    urls = search_duckduckgo_urls(query)
+    urls = search_repertuarim_urls(query)
     if not urls:
-        return {"error": "Aramada uygun akor sayfası bulunamadı."}
-
-    # Türkçe akor sitelerini öne al
-    preferred_domains = ("repertuarim.com", "akormerkezi", "akorlar.com", "akordunyasi", "gitaregitim")
-    urls.sort(key=lambda u: 0 if any(d in u for d in preferred_domains) else 1)
+        urls = search_duckduckgo_urls(query)
+    if not urls:
+        return {"error": "Aramada uygun akor sayfası bulunamadı. Şarkı sözü+akor metnini yapıştırarak ayıklayabilirsiniz."}
 
     for url in urls:
         try:
@@ -85,14 +129,16 @@ def find_song_chords(query: str) -> dict:
         except Exception:
             continue
         title_match = re.search(r"(?is)<title>(.*?)</title>", page_html)
-        title = unescape(title_match.group(1)).strip() if title_match else query
-        text = strip_html(page_html)
+        raw_title = unescape(title_match.group(1)).strip() if title_match else query
+        clean_title = re.split(r"\s*[|•]\s*|\s+akor\b", raw_title, maxsplit=1, flags=re.I)[0].strip() or query
+
+        pre_match = re.search(r"(?is)<pre[^>]*>(.*?)</pre>", page_html)
+        text = strip_html(pre_match.group(1)) if pre_match else strip_html(page_html)
         chords = extract_chords_from_text(text)
         if len(chords) >= 2:
-            # Sadece akorların yoğun olduğu bölümü önizleme olarak al
             snippet_lines = text.splitlines()[:120]
             return {
-                "title": title.split("|")[0].split("-")[0].strip() or query,
+                "title": clean_title,
                 "chords": chords,
                 "lyrics": "\n".join(snippet_lines),
                 "source": urllib.parse.urlparse(url).netloc,
