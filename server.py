@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 
 ROOT_DIR = Path(__file__).resolve().parent
-SONGS_FILE = ROOT_DIR / "songs.json"
+SONGS_FILE = Path(os.environ.get("BAS_SONGS_FILE", str(ROOT_DIR / "songs.json")))
 SONGS_LOCK = threading.Lock()
 DEFAULT_SONGS = [
     {"id": "ex-1", "title": "Örnek: Em - D - C - Am", "chords": ["Em", "D", "C", "Am"], "lyrics": ""},
@@ -192,6 +192,7 @@ def load_songs_file() -> list[dict]:
 
 
 def save_songs_file(songs: list[dict]) -> None:
+    SONGS_FILE.parent.mkdir(parents=True, exist_ok=True)
     SONGS_FILE.write_text(json.dumps(songs, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
